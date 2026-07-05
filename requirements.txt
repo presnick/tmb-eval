@@ -1,0 +1,8 @@
+# 2026 evaluation analysis — pinned deps for the frozen OSF artifact.
+# Batch 0 (format + simulator + exporter) needs only numpy.
+# Batch 1 (comparisons) adds scipy for Welch t / Mann–Whitney U.
+numpy>=1.24.0
+scipy>=1.11.0
+# Exploratory gender-proxy analysis (§5.7): offline first-name -> gender dictionary
+# (bundled in the package; no network at runtime).
+gender-guesser>=0.4.0

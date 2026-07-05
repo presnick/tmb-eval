@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+fixtures/
+
+# --- Data guard: deny-by-default for the data/ tree ---
+# Only de-identified canonical files may ever be committed. Ignore everything
+# under data/ so a stray raw DB dump or raw Sway export can't be added by
+# accident, then re-allow the documented, explicitly-safe files.
+data/**
+!data/README.md
+!data/.gitkeep
+!data/*.canonical.json

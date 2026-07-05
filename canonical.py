@@ -1,0 +1,241 @@
+"""Canonical data-exchange formats for the 2026 evaluation analysis.
+
+This module owns the two frozen ingestion contracts (`inapp-eval-1` and
+`sway-return-1`) described in FORMAT.md: their constants, their validators, and
+the single helper that enforces the anonymized `user_ref` ordering on emit.
+
+Everything downstream (decision_rule, comparisons, attrition, sway) consumes only
+these validated canonical objects — it never sees DB shape or Sway's raw export.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+# ---------------------------------------------------------------------------
+# Shared vocabulary (see FORMAT.md)
+# ---------------------------------------------------------------------------
+
+SCHEMA_INAPP = "inapp-eval-1"
+SCHEMA_SWAY = "sway-return-1"
+
+ARMS = ("A", "B")
+
+# H1 is in-app only; the two engagement items appear in both formats.
+PEER_ITEM = "peer_agreement"
+ENGAGEMENT_ITEMS = ("in_class_comfort", "out_of_class_seeking")
+INAPP_ITEMS = (PEER_ITEM,) + ENGAGEMENT_ITEMS
+
+# Likert coding is fixed: 1 = Strongly disagree ... 5 = Strongly agree.
+LIKERT_POINTS = (1, 2, 3, 4, 5)
+LIKERT_KEYS = ("1", "2", "3", "4", "5")  # counts dict keys in sway-return-1
+TOP_BOX = 5  # "Strongly agree"
+
+PEER_MIN, PEER_MAX = 0, 100
+
+INAPP_SOURCES = ("db-export", "simulate")
+
+# Exploratory gender proxy (§5.7). Coarse, name-inferred, treated as suggestive
+# only. Optional per participant; absent is treated as "unknown" downstream.
+GENDER_VALUES = ("F", "M", "unknown")
+
+
+class ValidationError(Exception):
+    """Raised when a canonical object violates its contract. Stops the run."""
+
+
+# ---------------------------------------------------------------------------
+# inapp-eval-1
+# ---------------------------------------------------------------------------
+
+def _check_int_in(value: Any, lo: int, hi: int, where: str) -> None:
+    # bool is an int subclass in Python; a boolean is never a valid response.
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValidationError(f"{where}: expected integer in [{lo},{hi}], got {value!r}")
+    if not (lo <= value <= hi):
+        raise ValidationError(f"{where}: {value} out of range [{lo},{hi}]")
+
+
+def validate_inapp(obj: Any) -> None:
+    """Validate an `inapp-eval-1` object. Raises ValidationError on any violation.
+
+    Treats `participants` as an unordered set — no ordering is asserted (order
+    carries no analytic signal) — but `user_ref` uniqueness IS enforced, since a
+    duplicate would double-count and break the Sway join.
+    """
+    if not isinstance(obj, dict):
+        raise ValidationError("inapp: top level must be an object")
+    if obj.get("schema_version") != SCHEMA_INAPP:
+        raise ValidationError(
+            f"inapp: schema_version must be {SCHEMA_INAPP!r}, got {obj.get('schema_version')!r}"
+        )
+    if not isinstance(obj.get("cohort"), str) or not obj["cohort"]:
+        raise ValidationError("inapp: cohort must be a non-empty string")
+    if not isinstance(obj.get("generated_at"), str) or not obj["generated_at"]:
+        raise ValidationError("inapp: generated_at must be a non-empty string")
+    if obj.get("source") not in INAPP_SOURCES:
+        raise ValidationError(f"inapp: source must be one of {INAPP_SOURCES}, got {obj.get('source')!r}")
+
+    participants = obj.get("participants")
+    if not isinstance(participants, list):
+        raise ValidationError("inapp: participants must be a list")
+
+    seen_refs: set[str] = set()
+    for i, p in enumerate(participants):
+        where = f"inapp.participants[{i}]"
+        if not isinstance(p, dict):
+            raise ValidationError(f"{where}: must be an object")
+
+        ref = p.get("user_ref")
+        if not isinstance(ref, str) or not ref:
+            raise ValidationError(f"{where}.user_ref: must be a non-empty string")
+        if ref in seen_refs:
+            raise ValidationError(f"{where}.user_ref: duplicate {ref!r}")
+        seen_refs.add(ref)
+
+        if p.get("arm") not in ARMS:
+            raise ValidationError(f"{where}.arm: must be one of {ARMS}, got {p.get('arm')!r}")
+
+        started, completed = p.get("started"), p.get("completed")
+        if not isinstance(started, bool):
+            raise ValidationError(f"{where}.started: must be a boolean")
+        if not isinstance(completed, bool):
+            raise ValidationError(f"{where}.completed: must be a boolean")
+        if completed and not started:
+            raise ValidationError(f"{where}: completed=true requires started=true")
+
+        responses = p.get("responses")
+        if not isinstance(responses, dict):
+            raise ValidationError(f"{where}.responses: must be an object")
+        if set(responses.keys()) != set(INAPP_ITEMS):
+            raise ValidationError(
+                f"{where}.responses: keys must be exactly {sorted(INAPP_ITEMS)}, got {sorted(responses.keys())}"
+            )
+        peer = responses[PEER_ITEM]
+        if peer is not None:
+            _check_int_in(peer, PEER_MIN, PEER_MAX, f"{where}.responses.{PEER_ITEM}")
+        for item in ENGAGEMENT_ITEMS:
+            val = responses[item]
+            if val is not None:
+                _check_int_in(val, 1, 5, f"{where}.responses.{item}")
+
+        # Optional exploratory gender proxy (§5.7). Absent is allowed (→ unknown).
+        if "gender_proxy" in p and p["gender_proxy"] not in GENDER_VALUES:
+            raise ValidationError(
+                f"{where}.gender_proxy: must be one of {GENDER_VALUES}, got {p['gender_proxy']!r}"
+            )
+
+
+def finalize_inapp(
+    participants: list[dict[str, Any]],
+    *,
+    cohort: str,
+    generated_at: str,
+    source: str,
+) -> dict[str, Any]:
+    """Assemble, de-order, and validate an `inapp-eval-1` object.
+
+    This is the single place the anonymization ordering rule lives: participants
+    are sorted by `user_ref` (post-hash) so the emitted order is a function of the
+    hash only — never DB/id order. Both `inapp_exporter` and `simulate` route
+    through here so the rule is enforced identically for real and simulated data.
+    """
+    ordered = sorted(participants, key=lambda p: p["user_ref"])
+    obj = {
+        "schema_version": SCHEMA_INAPP,
+        "cohort": cohort,
+        "generated_at": generated_at,
+        "source": source,
+        "participants": ordered,
+    }
+    validate_inapp(obj)
+    return obj
+
+
+# ---------------------------------------------------------------------------
+# sway-return-1
+# ---------------------------------------------------------------------------
+
+def validate_sway(obj: Any) -> None:
+    """Validate a `sway-return-1` object. Raises ValidationError on any violation."""
+    if not isinstance(obj, dict):
+        raise ValidationError("sway: top level must be an object")
+    if obj.get("schema_version") != SCHEMA_SWAY:
+        raise ValidationError(
+            f"sway: schema_version must be {SCHEMA_SWAY!r}, got {obj.get('schema_version')!r}"
+        )
+    if not isinstance(obj.get("cohort"), str) or not obj["cohort"]:
+        raise ValidationError("sway: cohort must be a non-empty string")
+    if not isinstance(obj.get("generated_at"), str) or not obj["generated_at"]:
+        raise ValidationError("sway: generated_at must be a non-empty string")
+
+    flags = obj.get("completion_flags")
+    if not isinstance(flags, list):
+        raise ValidationError("sway: completion_flags must be a list")
+    seen_refs: set[str] = set()
+    for i, f in enumerate(flags):
+        where = f"sway.completion_flags[{i}]"
+        if not isinstance(f, dict):
+            raise ValidationError(f"{where}: must be an object")
+        ref = f.get("user_ref")
+        if not isinstance(ref, str) or not ref:
+            raise ValidationError(f"{where}.user_ref: must be a non-empty string")
+        if ref in seen_refs:
+            raise ValidationError(f"{where}.user_ref: duplicate {ref!r}")
+        seen_refs.add(ref)
+        if not isinstance(f.get("completed"), bool):
+            raise ValidationError(f"{where}.completed: must be a boolean")
+
+    pools = obj.get("post_sway_pools")
+    if not isinstance(pools, list):
+        raise ValidationError("sway: post_sway_pools must be a list")
+    expected = {(arm, item) for arm in ARMS for item in ENGAGEMENT_ITEMS}
+    seen: set[tuple[str, str]] = set()
+    for i, pool in enumerate(pools):
+        where = f"sway.post_sway_pools[{i}]"
+        if not isinstance(pool, dict):
+            raise ValidationError(f"{where}: must be an object")
+        arm, item = pool.get("arm"), pool.get("item")
+        if arm not in ARMS:
+            raise ValidationError(f"{where}.arm: must be one of {ARMS}, got {arm!r} (B1/B2 must be mapped upstream)")
+        if item not in ENGAGEMENT_ITEMS:
+            raise ValidationError(f"{where}.item: must be one of {ENGAGEMENT_ITEMS}, got {item!r}")
+        key = (arm, item)
+        if key in seen:
+            raise ValidationError(f"{where}: duplicate pool for {key}")
+        seen.add(key)
+
+        counts = pool.get("counts")
+        if not isinstance(counts, dict):
+            raise ValidationError(f"{where}.counts: must be an object")
+        if set(counts.keys()) != set(LIKERT_KEYS):
+            raise ValidationError(
+                f"{where}.counts: keys must be exactly {list(LIKERT_KEYS)}, got {sorted(counts.keys())}"
+            )
+        for k in LIKERT_KEYS:
+            c = counts[k]
+            if isinstance(c, bool) or not isinstance(c, int) or c < 0:
+                raise ValidationError(f"{where}.counts[{k}]: must be a non-negative integer, got {c!r}")
+
+    missing = expected - seen
+    if missing:
+        raise ValidationError(f"sway: missing pools {sorted(missing)} (need exactly 2 arms × 2 items)")
+
+
+# ---------------------------------------------------------------------------
+# Loaders
+# ---------------------------------------------------------------------------
+
+def load_inapp(path: str) -> dict[str, Any]:
+    with open(path, encoding="utf-8") as fh:
+        obj = json.load(fh)
+    validate_inapp(obj)
+    return obj
+
+
+def load_sway(path: str) -> dict[str, Any]:
+    with open(path, encoding="utf-8") as fh:
+        obj = json.load(fh)
+    validate_sway(obj)
+    return obj

@@ -1,0 +1,671 @@
+# Pre-Registration — TMB 2026 Module Evaluation (TMB + Sway)
+
+> **STATUS: DRAFT for internal review — NOT YET REGISTERED.**
+> This is a working draft to drive discussion. Nothing here is frozen until it
+> is posted to OSF with a timestamp, which must happen *before the first student
+> in the 2026 cohort responds*. Inline **⚠ REVIEW** callouts mark decisions we
+> still need to settle before locking. Once settled, delete the callouts, freeze
+> the text, and post.
+
+---
+
+## 1. Study Information
+
+### 1.1 Title
+
+Evaluating a required first-year open-inquiry module (TMB) and its optional
+Sway component: a separate-sample pretest–posttest field evaluation.
+
+### 1.2 Authors
+
+Paul Resnick (PI) — [add co-authors / roles before posting].
+
+### 1.3 Description
+
+TMB is a required online module completed by incoming University of Michigan
+Ann Arbor undergraduates (both first-year and transfer students). Its goal is to foster a campus culture of open inquiry, which we define as approaching ideas with curiosity, even if they are controversial or flawed.
+ 
+Specifically, the module has three student-level aims, each measured by a single
+survey item (§4.2) — one about **recognizing disagreement** and two about
+**engaging across it**:
+
+- **(a) Recognizing peer disagreement.** Students should expect that Michigan
+  students do not all think alike (the module's refrain: "Wolverines don't all
+  think alike") — that on any given political or social issue, their peers hold a
+  range of views rather than converging on one.
+- **(b) In-class comfort.** Students should feel comfortable expressing their own
+  view in class even when they believe most classmates and the professor
+  disagree.
+- **(c) Out-of-class seeking.** Students should be motivated to seek out
+  conversations, outside class, with peers whose political and social views
+  differ from their own. 
+
+A subset of students additionally complete **Sway**, an optional,
+voluntary, asynchronous conversation experience offered at the end of the
+module. We expect that it will further increase (b) in-class comfort and (c) out-of-class seeking.
+
+For evaluating the effects of the module on (a-c), we use a **separate-sample
+pretest–posttest design** (Campbell & Stanley 1963, Design 12): different
+randomly-assigned students are measured before vs. after, rather than the same
+student twice. There is no untreated control group — every student completes the
+module — so the design estimates a *pre-vs-post* shift, not a treated-vs-control
+difference. 
+
+The separate-sample pretest-posttest design avoids potential demand effects from a single student answering the same question directly before and after a relatively short (45-minute) intervention. Because we expect a large number of students to complete the module (~8000), the loss of statistical power from between-subjects comparison is acceptable.
+
+For evaluating the effects of Sway on (b-c), Sway does re-administer the two corresponding questions. However, data is shared between Sway and U-M only in anonymized, aggregate form, so we still conduct a between-subjects comparison of the mean difference pre vs. post.
+
+### 1.4 Hypotheses
+
+All hypotheses are **confirmatory** and correspond one-to-one with analyses
+implemented and tested (against simulated data) in the frozen analysis code at
+[commit TBD] before this registration is posted.
+
+We measure three evaluation constructs (full wording and response formats in
+§4.2): **Expected peer agreement**, elicited as a **0–100% probability estimate**,
+and two 5-point Likert engagement items, **In-class comfort** and **Out-of-class
+seeking**.
+
+**Arms** (full detail in §2.3): **A** (≈50%) is measured *before* the module
+(pre-survey); **B** (≈50%) is measured *after* (post-survey), with the evaluation
+items placed **before** the conclusion's satisfaction block so the satisfaction
+reflection cannot prime them.
+
+#### Primary — TMB (module) effects
+
+- **H1 — Expected peer agreement, TMB effect.** Students measured *after* the
+  module estimate a **lower** probability that two randomly chosen Michigan
+  students hold the same view on an issue people care about, than students
+  measured *before*. That is, the module increases belief that peers disagree.
+  Registered as a **decrease** in the estimated percentage, A vs. B. The
+  quiz game (predict peer views, then see the actual spread) is the hypothesized
+  mechanism.
+
+  *Note (resolves the former ⚠ REVIEW 1): this item replaces an earlier
+  "confidence in reading peers" item that would have required a
+  correlation/calibration analysis. Eliciting the belief as a direct probability
+  estimate makes H1 an ordinary two-sample mean comparison like H2/H3, and
+  retires the calibration / Fisher r-to-z question entirely.*
+- **H2 — In-class comfort, TMB effect.** Students measured *after* the module
+  report higher comfort expressing a minority view in class than students
+  measured *before* the module.
+- **H3 — Out-of-class seeking, TMB effect.** Students measured *after* the
+  module report greater intention to seek out cross-political conversations
+  outside class than students measured *before* the module.
+
+#### Primary — Sway marginal effects
+
+Among Sway-completers, post-Sway vs. post-module baseline (conditional on the
+Sway data exchange; mechanics in §5.4).
+
+- **H4 — In-class comfort, Sway marginal effect.** Among Sway-completers,
+  post-Sway in-class comfort is higher than completers' *post-module* baseline
+  (the arm-B in-app answers, already module-treated), isolating Sway's
+  contribution *on top of* the module.
+- **H5 — Out-of-class seeking, Sway marginal effect.** Among Sway-completers,
+  post-Sway out-of-class seeking is higher than completers' *post-module*
+  baseline, isolating Sway's contribution *on top of* the module.
+
+*Deliberately not registered: a combined module+Sway effect (arm-A completers,
+pre-module baseline → post-Sway). It is more confounded than H4/H5 (longer
+window, worse selection-on-trajectory) and adds no precision to the Sway
+question; arm-A completers' post-Sway responses instead feed H4/H5 via the pooled
+post-Sway estimate (§5.4), so its omission wastes no data.*
+
+#### Descriptive-only (registered as non-inferential)
+
+- Post-Sway pool equality across arms (A / B) — reported as the arm-invariance
+  check that gates pooling for the Sway analyses H4/H5 (§5.4).
+- Completion rate among *starters* by arm (A vs. B) — the assumption check for
+  the completers-only exclusion rule (§5.5).
+
+---
+
+## 2. Design Plan
+
+### 2.1 Study type
+
+Field evaluation of an existing educational intervention. Randomized assignment
+of *measurement timing* — before vs. after the module — not of treatment (every
+student receives the module). No control group.
+
+### 2.2 Blinding
+
+Participants are not aware of their arm assignment or that survey timing varies
+across students. Assignment is deterministic (§2.4) rather than experimenter-
+administered, so there is no experimenter-level allocation to blind. Analyses
+are pre-specified in frozen code, removing analyst degrees of freedom.
+
+### 2.3 Study design
+
+**Campbell & Stanley (1963) Design 12 — Separate-Sample Pretest–Posttest.**
+Notation for the primary pre-vs-post (pooled) contrast:
+
+```
+R  O   (X)      ← Arm A:  measured, then receives the module
+R      X   O    ← Arm B:   receives the module, then measured
+```
+
+`R` = randomization, `O` = measurement, `X` = the module. Everyone receives `X`;
+the parentheses in `(X)` mark that arm A also receives the module, but *after* its
+measurement, so the module cannot have affected that (pre-module) measurement.
+
+Two arms differing only in *when* the three evaluation items are asked:
+
+- **Arm A (≈50%)** — evaluation items asked **before** the module, in the
+  introduction stage (pre-survey).
+- **Arm B (≈50%)** — evaluation items asked **after** the module, in the
+  conclusion stage, placed **before** the universal post-completion satisfaction
+  block.
+
+The evaluation items are placed before the satisfaction block so that reflecting
+on satisfaction cannot prime them; the reverse order is simply not used, so no
+priming check is needed.
+
+**Why not within-subject pre/post.** Asking the same student the evaluation
+items before and after the module would cue the construct, anchor responses, and
+prime consistency — contaminating the post measurement. Design 12 trades
+paired-comparison power for clean between-subjects measurement.
+
+**The Sway extension** applies the same separate-sample logic across an
+organizational boundary at the *completer* level: the pre-side is our in-app
+baseline for Sway-completers, the post-side is Sway's de-identified,
+arm-stratified pool of post-Sway responses (§3, §5.4). It is **unpaired** — we
+cannot link an individual's baseline to their own post-Sway answer.
+
+### 2.4 Randomization
+
+Deterministic by internal user id: `id % 2` → {0 → A; 1 → B}, a 1:1 allocation.
+Internal ids are assigned **sequentially** at account creation, so `id % 2`
+alternates A, B, A, B — every consecutive pair is split exactly 1:1. Because arm
+therefore interleaves finely with enrollment order, it is uncorrelated with
+anything that drifts over the enrollment window, making the assignment effectively
+random for analysis. Implemented in `ensureAssignmentGroup`
+(`server/src/auth/routes.ts`). In the stored data the post-module arm **B** is
+recorded as `B1`, and the value `B2` is left unassigned — legacy labels from an
+earlier three-arm design, retained to avoid a schema migration.
+
+---
+
+## 3. Sampling Plan
+
+### 3.1 Existing data
+
+No data exist for the 2026 cohort at the time of registration. Registration is
+posted before the first cohort response.
+
+### 3.2 Data collection procedures
+
+The target population is **all incoming undergraduates to the U-M Ann Arbor
+campus** — both first-year and transfer students — who are, in principle,
+**required** to complete the module as part of onboarding. The **sole enforcement
+mechanism is repeated email reminders** (no registration hold), so completion,
+while expected of everyone, is not strictly guaranteed; a non-trivial share do not
+finish (≈20% last year — see §3.3), a potentially **selective** source of
+attrition (see §5.5). Evaluation items are embedded in the module
+and timed by arm. The optional Sway experience is offered at the end; students who
+accept complete it asynchronously and answer Sway's own post-survey, which carries
+our two engagement items verbatim.
+
+### 3.3 Sample size
+
+**Not chosen — determined by enrollment.** All incoming Ann Arbor undergraduates
+are invited (~10,000 last year). With email-reminder-only enforcement, roughly
+**80% complete** the module, giving an expected analysis **N ≈ 8,000 completers**,
+allocated ≈50% / 50% to A / B (≈4,000 / 4,000). Per-arm analysis n is
+**completers** in each arm: arm-A pre-measurements are restricted to students who
+completed the module, matching arm B, which is intrinsically completers-only
+(§5.5). The Sway analyses use only the Sway-completer subset — a
+further, voluntary minority of completers (rate unknown pre-launch).
+
+### 3.4 Sample-size rationale / power
+
+Because N is fixed by enrollment, this is a *sensitivity* statement, not a
+sample-size choice. For a two-sample mean contrast the variance is ∝ `1/n₁ +
+1/n₂`; the 1:1 A/B split (N/2 vs N/2) gives variance **4/N** on the primary TMB
+contrast — the best achievable at this N. The Sway contrasts (completers only) are
+far smaller and are the binding power constraint (quantified below).
+
+**Minimum detectable effect (MDE).** All figures are the standardized effect
+(Cohen's *d*) detectable at **80% power** with **α = 0.05, two-sided** (§5.3). For
+a two-sample mean contrast,
+
+```
+MDE(d) = (z_0.975 + z_0.80) × √(1/n₁ + 1/n₂) = 2.80 × √(1/n₁ + 1/n₂).
+```
+
+Because the confirmatory predictions are directional, a one-sided test at the same
+α would give slightly smaller MDEs; we quote the two-sided figure as the
+conservative bound.
+
+*Primary TMB contrasts (H1–H3).* With the 1:1 split at N ≈ 8,000 completers
+(n₁ = n₂ ≈ 4,000), MDE(d) = 2.80 × √(2/4000) ≈ **0.063** — a between-arm shift of
+about **0.06 SD**. In raw units that is roughly **0.07 points** on the 1–5
+engagement scale (illustratively assuming SD ≈ 1.1) or about **1.5 percentage
+points** on the 0–100% expected-agreement item (assuming SD ≈ 25). These contrasts
+are therefore effectively **power-unconstrained**: any substantively meaningful
+effect is detectable, and a null is a genuine near-zero effect, not a power
+failure (cf. the no-floor-rule note for H1 in §5.3). At 90% power the MDE rises
+only to ≈ 0.072 SD.
+
+*Sway-completer contrasts (H4/H5) — the binding constraint.* Sway uptake is
+voluntary and its completer count *C* is unknown pre-launch, so the MDE is stated
+as a function of *C*. The headline (pooled) contrast compares the arm-B completer
+baseline (≈ *C*/2) against the pooled post-Sway pool (≈ *C*), giving
+MDE(d) = 2.80 × √(3/*C*); the arm-B-only fallback (§5.4) uses ≈ *C*/2 on both
+sides, giving 2.80 × √(4/*C*):
+
+| Sway completers *C* | MDE (pooled), *d* | MDE (arm-B-only fallback), *d* |
+|---|---|---|
+| 500 | ≈ 0.22 | ≈ 0.25 |
+| 1,000 | ≈ 0.15 | ≈ 0.18 |
+| 2,000 | ≈ 0.11 | ≈ 0.13 |
+| 4,000 | ≈ 0.08 | ≈ 0.09 |
+
+Under low uptake (a few hundred completers) only a fairly large marginal effect
+(*d* ≳ 0.2) clears significance, and even under the most optimistic uptake the
+Sway contrast detects only moderate-or-larger effects (*d* ≳ 0.08). To keep the
+"report descriptively when underpowered" commitment concrete rather than
+rhetorical, we register the following rule for the Sway contrasts (H4, H5):
+
+1. The realized completer count *C* is fixed at the close of data collection
+   (§3.5); its row in the table above is the **registered MDE**, reported in the
+   results. We do not choose *C*.
+2. For each of H4 and H5 we report, **regardless of *C***, both the inferential
+   test (§5.1) and the descriptive distribution with the top-box/top-2-box effect
+   size and its 95% CI — the descriptive result never depends on the test clearing
+   significance.
+3. A **non-significant** Sway result is read as **inconclusive, not null**,
+   whenever the registered MDE for the realized *C* exceeds a substantively
+   meaningful effect (we treat *d* = 0.2 as that reference point); we say so
+   explicitly rather than claiming Sway had no marginal effect. A null is reported
+   as a genuine absence of effect only when the contrast was powered to detect a
+   meaningful one.
+
+### 3.5 Stopping rule
+
+Data collection ends at the close of the cohort enrollment/onboarding window.
+**No interim analyses, no optional stopping, no data-dependent sample-size
+changes.** Analysis is run once, after the collection window closes.
+
+---
+
+## 4. Variables
+
+### 4.1 Manipulated variables
+
+**Survey timing (arm).** A = eval items pre-module; B = eval items post-module
+(placed before the satisfaction block). This is the only manipulated variable; the
+educational content is identical across arms.
+
+### 4.2 Measured variables
+
+**Three evaluation items.** The **expected peer agreement** item is a
+**0–100% probability estimate** collected on a slider. The two engagement items use a 5-point fully labeled
+Likert scale (**Strongly disagree / Disagree / Neither agree nor disagree / Agree
+/ Strongly agree**), coded 1–5.
+
+| Construct | Item wording | Coding |
+|---|---|---|
+| **Expected peer agreement** (0–100% slider) | "Think of a political or social issue that people care about. How likely are two random Michigan students to hold the same view on it?" | Higher % = expects more agreement / a monoculture. Module success = a **decrease** (recognizing peers disagree). The item references no one's own views — it asks how likely two *other* students are to agree *with each other* — so a student who feels in the minority against a perceived monoculture still gives a high estimate. |
+| **In-class comfort** | "I would be comfortable expressing my view in a class discussion at Michigan even if I thought most of my classmates and the professor disagreed." | High agreement = better |
+| **Out-of-class seeking** | "Outside of class, I will seek out conversations with students at Michigan whose political views are very different from mine." | High agreement = better |
+
+**In-module quiz game (intervention mechanism, not a registered outcome).** The
+module's quiz game has students predict peer views and then shows them the actual
+distribution. This feedback is the hypothesized mechanism that moves *expected
+peer agreement* (H1); the in-game prediction accuracy is the intervention itself,
+not a registered survey outcome, and is not analyzed as a dependent measure here.
+
+**Satisfaction ("recommend")** — "Would you recommend this course to next year's
+incoming class?" on a 5-point fully labeled scale (**Definitely no / Probably no
+/ Maybe / Probably yes / Definitely yes**), coded 1–5. Asked of all arms in the
+universal post-completion block; reported **pooled across arms** for
+year-over-year trending, with the caveat that arm B answers it just after the
+evaluation items (a possible mild order effect). **Not** treated as NPS (see
+design notes).
+
+**Optional free-text** ("What did you like about this module?" / "What could be
+changed to make it better?") — collected for qualitative program review, **not**
+part of any registered inferential analysis.
+
+### 4.3 Indices
+
+No composite indices; each evaluation item is analyzed separately, none averaged.
+The two engagement items are kept distinct because they target different settings
+(in-class comfort vs. out-of-class seeking) and are treated as possibly divergent
+rather than one construct — and because Sway returns them as separate per-item
+pools with no individual linkage (§5.4), which precludes a per-respondent
+composite even if we wanted one. Expected peer agreement is a distinct construct
+on a different (0–100%) scale.
+
+---
+
+## 5. Analysis Plan
+
+### 5.1 Statistical models
+
+For every hypothesis (H1–H5), the registered test is a
+**two-sample Welch t-test** on the item's responses between the two relevant
+groups (the engagement items on their 1–5 Likert scale; expected peer agreement
+on its 0–100% scale), reporting: group means, SDs, n, the mean difference, its
+95% confidence interval, and the p-value. All hypotheses predict an *increase*
+except **H1**, which predicts a **decrease** in the estimated percentage (lower =
+more recognition that peers disagree).
+
+**Robustness checks (Likert items — H2, H3 and their Sway twins H4, H5).** Because
+the two engagement items are 5-point Likert, we guard the t-test (which scores
+1–5 as interval) against the ordinal-scaling critique:
+
+- **Mann–Whitney U** — the registered robustness check, testing the same
+  distributional-shift claim using ranks only (no equal-spacing assumption). The
+  t-test remains the item of record; if M–W agrees, the effect is robust to
+  scaling. **If the t-test is significant but M–W is not**, we report the
+  discrepancy and treat the effect as *scaling-sensitive / suggestive* rather than
+  confirmatory — a soft downgrade, not an automatic null (divergence is rare at
+  this N and is itself informative). M–W is the lightweight ordinal check
+  consistent with our decision not to build proportional-odds machinery.
+  *Implementation (frozen for reproducibility):* two-sided `mannwhitneyu`
+  (scipy) with the **asymptotic** normal approximation — the method is fixed in
+  advance rather than chosen from the realized data — using tie and continuity
+  corrections. The tie correction is essential given the heavy ties in 5-point
+  data; without it (e.g. a plain rank-sum) the variance is wrong and the p-value
+  materially off.
+- **Difference in top-box (and top-2-box) proportions** — reported **with a 95%
+  CI** (**Newcombe's 1998 score-based interval for a difference of proportions**,
+  method 10, built from Wilson intervals — it retains nominal coverage and stays
+  within [−1, 1] even when a top-box proportion sits near 1.0 on a ceiling item,
+  where the Wald interval under-covers and can degenerate to zero width), for both
+  engagement items, **regardless of outcome**, as descriptive
+  effect-location and effect-size information (and, for in-class comfort,
+  comparability to FIRE's `cf_inclass` top-box benchmark). This is **not** a
+  hypothesis test and carries **no significance claim** — it is not part of the
+  confirmatory family. The CI communicates precision honestly; a bare point
+  estimate would not, but attaching a *test* would smuggle in an unregistered
+  confirmatory claim. Pre-specifying it for both items and reporting it whatever
+  the result removes any selection concern.
+
+Both checks are computable for the Sway items from Sway's returned per-item pools
+(ranks and proportions need the distribution, not individual linkage). The
+percentage item (H1) is continuous, so the ordinal-scaling critique does not
+apply and it needs no rank-based robustness check.
+
+### 5.2 Transformations
+
+None. Items are analyzed on their native scales (the two engagement items 1–5;
+expected peer agreement 0–100%), with no sign-flipping. H1's hypothesized effect
+is a *decrease* (lower = more recognition of peer disagreement); that is a
+direction of effect stated in §5.1, not a recoding of the variable.
+
+### 5.3 Inference criteria
+
+- **α = 0.05**, two-sided, for all confirmatory tests.
+
+- **Ceiling decision rule (engagement items; pre-registered).** For each
+  engagement item and each contrast, compute the relevant **baseline** top-box
+  proportion (arm A for A-vs-B contrasts; the Sway-completer baseline for Sway
+  contrasts). If **baseline top-box ≥ 0.60** — a supermajority already at the top
+  response, so ≤ 40% can move up and any real effect is heavily censored — the
+  item is flagged `ceiling`: we report **only descriptive distributions** (counts
+  at each scale point per group, with the top-box CI from §5.1) plus a note that
+  the item saturated at baseline, and **no inferential test**. Otherwise we report
+  the full inferential result. Both engagement items were chosen to try to avoid a
+  ceiling. On a large U.S. national survey of college students (the Foundation for
+  Individual Rights and Expression's College Free Speech Rankings, ~68,000
+  respondents), a comparable item — comfort expressing a view on a controversial
+  political topic in an in-class discussion — draws only ~11% top-box ("very
+  comfortable"); our **in-class comfort** item is worded more demandingly (comfort
+  *even when most classmates and the professor disagree*), so its top-box should
+  run lower still and a ceiling is unlikely — the rule is a backstop there. For
+  **out-of-class seeking**, national surveys asking incoming students how often
+  they *expect* to interact across political difference run ~85–90% in the top two
+  responses (a severe ceiling); to reduce that, we worded our item around actively *seeking out*
+  such conversations, but we have no pilot data or benchmark to confirm it worked, so the
+  rule is a genuine safeguard.
+
+- **No floor rule for H1 (expected peer agreement).** Unlike top-box censoring, a
+  probability estimate has no principled floor: a low baseline could reflect
+  genuine perceived diversity (multi-position issues → a reasoned sub-50% answer)
+  or uncertainty resolved toward a low estimate, so any threshold would be
+  arbitrary. We therefore register **no floor suppression** for H1 — we always
+  report its test (mean difference + 95% CI) **alongside the baseline
+  distribution**. If the effect is null and the baseline is already low, that is
+  reported transparently and read as *the module did not move an already-low
+  estimate*, a claim verifiable from the reported baseline. (At N ≈ 4,000/arm a
+  null is a genuine near-zero effect, not a power failure.)
+
+  *Slider design (anti-anchoring).* The 0–100% slider is shown **grayed-out at 0%
+  and registers no value until the student taps or moves it**, forcing a
+  deliberate placement before they can advance. Two consequences: there is no
+  silent default (the item is genuinely forced-response; see §5.6), and — because
+  no value is presented as chosen before the student acts — the display does not
+  **anchor** responses toward the 0% (maximal-disagreement) end. An exact 0% is
+  logically implausible for this item (two random students are essentially never
+  *literally* certain to differ), so with this design deliberate 0% responses are
+  expected to be rare.
+
+  The **primary H1 test retains all deliberate placements** — no exclusion, since
+  a hard threshold on a single endpoint would be arbitrary and would
+  asymmetrically drop responses from the module's predicted-success direction. To
+  confirm the result does not hinge on endpoint artifacts, we **pre-register one
+  sensitivity analysis**: re-run the H1 contrast excluding exact-0% responses, and
+  report the exact-0% rate in each arm. If the sensitivity estimate agrees with
+  the primary (the expected case, given the anti-anchoring design), robustness is
+  confirmed; if they diverge, we report both and interpret the divergence rather
+  than privileging either. The full baseline distribution is reported alongside
+  both.
+
+- **Multiplicity — no family-wise correction, by design.** We register the five
+  confirmatory hypotheses (H1–H5) as **standalone directional claims**, each
+  reported with a point estimate, 95% CI, and exact two-sided *p*, and each
+  interpreted on its own merits. We do **not** apply a family-wise or FDR
+  correction, for three reasons:
+
+  1. **There is no disjunctive success criterion.** Family-wise correction guards
+     against inflated error when a single "the program worked" verdict rides on
+     *any* of several tests clearing threshold. We make no such composite claim —
+     each hypothesis is answered separately, so the quantity a correction would
+     protect (the universal-null error rate) is not one we ever assert against.
+     This is the Rubin (2021, *Synthese*) position: adjust for the disjunction,
+     not for individually-interpreted hypotheses.
+  2. **H1–H5 are not one family.** H1–H3 estimate the *module* effect on the full
+     cohort (A vs. B); H4–H5 estimate *Sway's marginal* effect on a different,
+     self-selected population (completers). Different intervention, different
+     population, different estimand — collapsing them into a single correction
+     family is not conceptually warranted.
+  3. **A correction would mis-target the tests.** At N ≈ 4,000/arm the module
+     contrasts (H1–H3) are powered to MDE *d* ≈ 0.06, so they clear even a
+     Holm-adjusted 0.01 threshold trivially if the effect is real; a correction
+     costs them nothing. Its only bite would fall on H4–H5, the small-*n* Sway
+     completer contrasts — already the most hedged, generalizability-limited
+     claims in this document.
+
+  **Robustness note (pre-empting the stricter reviewer).** Because H1–H3 are
+  powered to MDE *d* ≈ 0.06, their conclusions are unchanged under
+  Holm–Bonferroni applied across the full five-hypothesis family; only H4–H5
+  (Sway) would be threshold-sensitive under such a correction, and those are
+  already reported as completer-only estimates with explicit generalizability
+  caveats (§5.4). Everything in §5.7 is exploratory and carries no confirmatory
+  claim.
+
+### 5.4 The Sway comparison in detail
+
+Sway carries the two engagement items verbatim in its post-survey, which is
+**forced-response**. Sway returns to us: (1) a **per-user completion flag** (no
+response content) — set **if and only if** that user's responses are included in
+the returned pool, so completion and pool-inclusion are the same event (the
+biconditional the §5.6 integrity check relies on); and (2) **de-identified,
+arm-stratified response pools** — one distribution per arm (A / B) per engagement
+item, with no individual identifiers. Sway's consent terms preclude returning
+identifiable responses, so the analysis is necessarily **unpaired**.
+
+**H4 and H5 are the registered Sway analyses — the marginal effect, one per
+engagement item (in-class comfort, out-of-class seeking).** Shared ingredients:
+
+- **Baseline (pre-Sway):** the *post-module* in-app answers of **arm-B**
+  Sway-completers (identified via the completion flag). Arm B is the only arm
+  measured post-module; because arm is randomized independently of Sway
+  completion, arm-B completers are a random sample of all completers, so their
+  post-module level validly estimates the whole completer pool's pre-Sway level.
+- **Post-Sway:** completers' post-Sway responses, **pooled across the
+  arm-stratified pools (A / B) into a single estimate** — conditional on an
+  **arm-invariance check**. By the post-Sway point all completers share the same
+  treatment history (module → Sway) regardless of arm, so the pools should match.
+  Pre-registered rule: pool unless the check detects an arm difference (p < 0.10
+  OR an arm gap > 0.1 SD); otherwise fall back to the **arm-B pool only**.
+  *Why these thresholds are deliberately lax toward flagging a difference:* here
+  the convenient answer (equivalence → pool) is the null, so the risk to guard
+  against is *falsely* concluding equivalence. Both thresholds are therefore
+  tuned to detect a difference more readily than a conventional test would — the
+  loose α = 0.10 (vs. 0.05) makes the difference-test easier to trip, and the
+  0.1-SD magnitude gate is a power-independent backstop that blocks pooling on a
+  materially large arm gap even when the underpowered test fails to reach
+  significance. Either signal keeps us in the safe fallback. That fallback costs
+  us only precision, not validity: **arm B is the correct headline baseline
+  regardless**, so pooling arm A in is a bonus we take only when exchangeability
+  is clean. The check is underpowered at small completer n, so this is a stated
+  judgment rule, not proof of exchangeability.
+- **Test:** two-sample (unpaired) comparison of the pooled post-Sway estimate
+  against the arm-B post-module baseline, per engagement item.
+
+Why the pools are returned arm-stratified: we need the per-arm breakdown to *run*
+the arm-invariance check before pooling (and to fall back to arm-B-only if it
+fails). The ceiling/floor rule (§5.3) applies to the **Sway-completer** baseline,
+which may differ from the full-cohort baseline.
+
+**Unpaired cost.** Even though each Sway completer answers the in-class comfort and out-of-class seeking questions both prior to and after completing Sway, limited data sharing between U-M and Sway means that we are not able to match a single student's response before and after Sway. Without that linkage we cannot difference within-person, so the analysis is unpaired and its standard error on the mean change is wider than a paired design would yield (a paired design cancels stable between-person variation, shrinking the SE in proportion to the pre/post correlation). The CIs we report are correspondingly wider; we do not attempt a paired or covariate-adjusted reconstruction, which the aggregate return does not support.
+
+### 5.5 Data exclusion
+
+- Responses from test/staff accounts (flagged in our data) are excluded.
+- In-app evaluation items are forced-response, so completers have no missing item
+  values (see §5.6); the only exclusion below is at the completion (unit) level.
+- **Completers only, symmetrically across arms.** Arm B is intrinsically
+  completers-only (only finishers reach the post-survey), so we mirror it on arm
+  A: arm-A students who answered the pre-survey but did **not** complete the
+  module are **excluded**. Both sides of every TMB contrast are then the same
+  subpopulation (completers), differing only in measurement timing — removing the
+  selection asymmetry of comparing all arm-A starters against arm-B completers.
+  (This makes the TMB effect a *completer* effect; see §6.)
+- **Assumption + check.** The symmetric restriction is clean only if arm does not
+  affect completion. We test it by comparing **completion rates among *starters***
+  (students who began the module) across arms — A-starters vs. B-starters;
+  non-starters are irrelevant (they experienced no arm difference and appear in no
+  measurement). If arm-A starters complete at a **materially lower rate** — defined
+  as **arm A at least 5 percentage points below arm B (absolute)** — (the
+  intro-placed items driving differential dropout), arm-A completers become a
+  more-selected subset; we then report the differential rate and apply a
+  pre-specified **differential-attrition bound (Lee 2009 trimming bounds)** to the
+  affected contrasts, framing the headline within those bounds rather than at the
+  point estimate. Last year completion among starters was near-universal, so we
+  expect this check to pass.
+- **Lee-bounds specification.** Lee (2009) requires a **monotonicity** assumption:
+  we assume completion selection moves in one direction only — **anyone who would
+  complete under arm A (the survey placed up front, the harder condition) would
+  also complete under arm B** (equivalently, being in arm B never *reduces*
+  completion). Under it, the higher-completion arm's completers are the
+  always-completers *plus* a marginal group present only because of the easier
+  placement, so we **trim the over-selected (higher-completion) arm** — normally
+  arm B — by the Lee proportion `q = (p_hi − p_lo) / p_hi`, removing `round(q·n)`
+  responses. Trimming that arm's **top** tail yields the **lower** bound on the
+  effect (post − pre) and its **bottom** tail the **upper** bound; the other arm is
+  left untrimmed. When completion is symmetric (the expected case) `q = 0`, nothing
+  is trimmed, and the bounds collapse to the point estimate.
+
+### 5.6 Missing data
+
+**In-app items (H1–H3): no item-level missingness by construction.** All three
+evaluation items are **forced-response** — a student cannot advance past an item
+without answering it — so among the completers who make up every in-app contrast,
+each item is answered by definition. There is nothing to impute or drop, and no
+item-level response-rate to report (it is 100% within the analysis sample). The
+only missingness that arises is at the *unit* level — students who never reach an
+item because they did not complete the module — which is a completion issue, not
+item nonresponse, and is handled by the completers-only rule and its attrition
+check (§5.5), not here.
+
+**Sway items (H4/H5).** These arrive as Sway's de-identified aggregate pools; we
+analyze the distributions exactly as returned. Sway's post-survey is
+**forced-response**, and the data-sharing contract is a **biconditional**: Sway
+marks a referred user `completed` **if and only if** that user's responses are
+included in the returned aggregate pool (§5.4 / the Sway data-exchange format). So
+each pool's *n* is *expected to equal* the completer count for that arm, and both
+engagement items' pool *n*'s within an arm must match — there is no benign
+item-level nonresponse to tolerate. We therefore run a **data-integrity check**
+rather than a nonresponse caveat: per arm (mapping each completer's referral id to
+its arm from our own records) we verify (completer count) = (pool *n*) for each
+item, and (in-class pool *n*) = (out-of-class pool *n*). Any material discrepancy
+cannot be real nonresponse under forced-response, so it is flagged as a **probable
+export/join error** (a dropped record, a `user_ref` hashing mismatch, a partial
+pool) to be **resolved before the pool is trusted** — not smoothed over as a
+descriptive footnote. A small tolerance (≤ 1%) absorbs incidental race-condition
+discrepancies.
+
+### 5.7 Exploratory analyses
+
+Anything not listed above is **exploratory and labeled as such** in output,
+including but not limited to: subgroup breakdowns, the qualitative coding of the
+free-text items, year-over-year satisfaction comparison, and any post-hoc test
+prompted by the data. Exploratory results carry no confirmatory claim.
+
+One planned exploratory line is a **gender subgroup look** — both moderation of
+the module effect (H1–H3 by gender) and gender differences in satisfaction — using
+a **coarse gender proxy inferred from first names** via a local dictionary
+(computed transiently when building the analysis dataset; the name is dropped, no
+external service or record linkage). The proxy is noisy and differentially less
+accurate for unisex and non-Western names, so it partly stands in for name/culture
+rather than gender; any signal is treated as suggestive only, with a properly
+measured administrative-records follow-up left to a future study. Because
+misclassification attenuates interaction estimates, a null here is not dispositive.
+
+---
+
+## 6. Other
+
+- **Generalizability caveat (Sway).** Sway-completers are self-selected,
+  plausibly biased toward openness on exactly the measured constructs. Every
+  Sway estimate is for the **Sway-completer population**, not the average TMB
+  student — a generalizability limit, not an internal-validity one.
+- **Completer estimand (TMB).** Post-module outcomes exist only for finishers, so
+  the TMB effect is estimated among the ~80% who **complete** the module (both
+  arms restricted to completers; §5.5) — not an intent-to-treat effect over all
+  invitees, which is not identifiable here (non-completers have no
+  post-measurement). A generalizability limit, not an internal-validity one.
+- **Year-over-year note.** The satisfaction item's middle three labels changed
+  from the 2025 version (endpoints unchanged); top/bottom-box YoY comparisons
+  remain valid, middle-of-scale comparisons are treated cautiously.
+- **Reproducibility.** All confirmatory analyses are implemented in frozen code
+  at [commit TBD], tested against simulated fixtures spanning null, realistic-
+  effect, ceiling, and boundary scenarios. Every reported
+  number traces to a documented query/computation.
+- **Materials.** The survey instrument (item wording and response formats) is
+  reproduced in §4.2. The frozen confirmatory analysis code and its
+  simulated-data fixtures are posted to this OSF project alongside the
+  registration [commit TBD].
+
+---
+
+### Open decisions blocking the freeze (summary of ⚠ REVIEW callouts)
+
+**No ⚠ REVIEW callouts remain open.** All substantive analysis decisions are
+settled. Resolutions:
+
+- **Peer-agreement construct** (former ⚠ REVIEW 1) — resolved by redesign: H1
+  measures expected peer agreement directly as a 0–100% estimate, an ordinary
+  two-sample mean comparison, retiring the earlier correlation/calibration test.
+- **MDE statement** (former ⚠ REVIEW 2, §3.4) — resolved: MDE ≈ 0.06 SD for the
+  power-unconstrained module contrasts, and stated as a function of Sway completer
+  count *C* for the binding Sway contrast (the realized *C* selects the registered
+  row once Sway reports it).
+- **Multiplicity** (former ⚠ REVIEW 7, §5.3) — resolved: H1–H5 registered as
+  standalone directional claims with no family-wise correction, justified
+  explicitly, plus a Holm-robustness note.
+
+**Remaining before posting (mechanical, not decisions):**
+1. Fill in the two `[commit TBD]` references once the analysis code is frozen.
+2. Add co-authors/roles in §1.2.
+3. Confirm the `modules/2026` slider matches the grayed-out-until-touched design
+   asserted in §5.3, changing the instrument if not.
+4. **Freeze sweep** — strip the STATUS banner, internal cross-references
+   (companion-doc links; the §2.4 code path / B1–B2 aside), and this summary
+   before posting to OSF.

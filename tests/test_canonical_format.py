@@ -156,15 +156,37 @@ def test_demographics_rejections(mutate, needle):
 
 
 def test_code_race_and_urm_mapping():
+    # Delivered RO `Ethnic Group Descrshort` short labels (roster-2026-July7.csv).
     assert canonical.code_race("White") == ("White", False)
-    assert canonical.code_race("Black or African American") == ("Black", True)
-    assert canonical.code_race("Hispanic or Latino") == ("Hispanic", True)
+    assert canonical.code_race("Asian") == ("Asian", False)
+    assert canonical.code_race("Black") == ("Black", True)
+    assert canonical.code_race("Hispanic") == ("Hispanic", True)
     # Native American → URM but folds to Other/Multiple in race5 (the asymmetry).
-    assert canonical.code_race("American Indian or Alaska Native") == ("Other/Multiple", True)
-    assert canonical.code_race("Two or More Races") == ("Other/Multiple", False)
+    assert canonical.code_race("Native Amr") == ("Other/Multiple", True)
+    assert canonical.code_race("Hawaiian") == ("Other/Multiple", False)
+    assert canonical.code_race("2 or More") == ("Other/Multiple", False)
     assert canonical.code_race("Klingon") == ("Other/Multiple", False)   # rare → Other
+    assert canonical.code_race("Not Indic") == (None, None)              # missing sentinel
     assert canonical.code_race(None) == (None, None)
     assert canonical.code_race("  ") == (None, None)
+
+
+def test_code_sex_intl_first_gen_mapping():
+    # Sex: F/M → canonical; "U"/unknown/blank → None.
+    assert canonical.code_sex("F") == "female"
+    assert canonical.code_sex("M") == "male"
+    assert canonical.code_sex("U") is None
+    assert canonical.code_sex(None) is None
+    # Citizenship → intl: only non-resident is international; PR is domestic.
+    assert canonical.code_intl("Non Res.") is True
+    assert canonical.code_intl("U.S. Citzn") is False
+    assert canonical.code_intl("Perm. Res.") is False
+    assert canonical.code_intl(None) is None
+    # First-gen: Y/N → bool; blank/other → None (never bool("N") == True).
+    assert canonical.code_first_gen("Y") is True
+    assert canonical.code_first_gen("N") is False
+    assert canonical.code_first_gen("") is None
+    assert canonical.code_first_gen(None) is None
 
 
 def test_small_cell_suppression_at_k():

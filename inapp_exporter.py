@@ -58,31 +58,29 @@ _RESPONSE_FIELDS = {
     "out_of_class_seeking_raw": "out_of_class_seeking",
 }
 
-# Raw registrar record key -> canonical demographic field, for the pass-through
-# (non-race) fields. Race is coded separately (raw label → race5 + urm) because it
-# yields two canonical fields. Field names are provisional until the RO file lands;
-# a missing key degrades to null (canonical.code_* / .get handle absence).
-_REGISTRAR_SEX_KEY = "sex"
-_REGISTRAR_RACE_KEY = "race"
-_REGISTRAR_INTL_KEY = "intl"
-_REGISTRAR_FIRSTGEN_KEY = "first_gen"
+# Raw registrar record key -> canonical demographic field. These are the actual RO
+# column names as delivered (roster-2026-July7.csv); a missing key degrades to null.
+# The raw label → canonical value coding lives in `canonical.code_*` (registered,
+# §4.4) — this layer only names the columns and orchestrates.
+_REGISTRAR_SEX_KEY = "Sex"
+_REGISTRAR_RACE_KEY = "Ethnic Group Descrshort"
+_REGISTRAR_INTL_KEY = "Citizenship Status Descrshort"
+_REGISTRAR_FIRSTGEN_KEY = "First Gen Undergraduate Stdnt Ind"
 
 
 def _code_demographics(raw: dict[str, Any] | None) -> dict[str, Any]:
     """Raw registrar record → canonical `demographics` dict. A missing record
-    (no registrar match) yields an all-null dict; a missing field yields null."""
+    (no registrar match) yields an all-null dict; a missing/unrecognized field
+    yields null. All value coding is delegated to the registered `canonical.code_*`
+    helpers so the raw→canonical mapping is one auditable place."""
     raw = raw or {}
-    sex = raw.get(_REGISTRAR_SEX_KEY)
-    sex = sex if sex in canonical.SEX_VALUES else None
     race5, urm = canonical.code_race(raw.get(_REGISTRAR_RACE_KEY))
-    intl = raw.get(_REGISTRAR_INTL_KEY)
-    first_gen = raw.get(_REGISTRAR_FIRSTGEN_KEY)
     return {
-        "sex": sex,
+        "sex": canonical.code_sex(raw.get(_REGISTRAR_SEX_KEY)),
         "race5": race5,
         "urm": urm,
-        "intl": bool(intl) if intl is not None else None,
-        "first_gen": bool(first_gen) if first_gen is not None else None,
+        "intl": canonical.code_intl(raw.get(_REGISTRAR_INTL_KEY)),
+        "first_gen": canonical.code_first_gen(raw.get(_REGISTRAR_FIRSTGEN_KEY)),
     }
 
 
@@ -169,8 +167,15 @@ def export_inapp(
             "responses": responses,
         }
         if join_demographics:
-            # Join on the RAW referral id, before it is hashed away.
-            participant["demographics"] = _code_demographics(registrar.get(row["user_ref_raw"]))
+            # Join on the RAW referral id, before it is hashed away. Match case-
+            # insensitively (the registrar map is keyed lowercase) so an email
+            # fallback id whose stored case differs still joins; the hash input
+            # (user_ref_raw) is untouched, so `user_ref` identity is unaffected.
+            ref = row["user_ref_raw"]
+            rec = registrar.get(ref)
+            if rec is None and isinstance(ref, str):
+                rec = registrar.get(ref.lower())
+            participant["demographics"] = _code_demographics(rec)
         participants.append(participant)
 
     return canonical.finalize_inapp(

@@ -112,8 +112,12 @@ def test_no_registrar_means_no_demographics():
 
 
 def test_registrar_join_codes_demographics_and_drops_raw_id():
+    # Registrar records carry the RAW RO column names + values (as delivered); the
+    # coding to canonical fields happens in the exporter via canonical.code_*.
     registrar = {
-        "u1": {"sex": "female", "race": "Black or African American", "intl": False, "first_gen": True},
+        "u1": {"Sex": "F", "Ethnic Group Descrshort": "Black",
+               "Citizenship Status Descrshort": "U.S. Citzn",
+               "First Gen Undergraduate Stdnt Ind": "Y"},
         # u2 has no registrar match → an all-null demographics dict.
     }
     obj = _export([_raw("u1", "A"), _raw("u2", "B1")], registrar=registrar)
@@ -128,19 +132,36 @@ def test_registrar_join_codes_demographics_and_drops_raw_id():
         assert "user_ref_raw" not in p
 
 
+def test_registrar_first_gen_N_is_false_not_truthy():
+    # Regression: the raw indicator is a string, so a naive bool("N") would be
+    # True. "N" must decode to False, "Non Res." to intl True.
+    registrar = {"u1": {"Sex": "M", "Ethnic Group Descrshort": "White",
+                        "Citizenship Status Descrshort": "Non Res.",
+                        "First Gen Undergraduate Stdnt Ind": "N"}}
+    obj = _export([_raw("u1", "A")], registrar=registrar)
+    demo = obj["participants"][0]["demographics"]
+    assert demo["first_gen"] is False
+    assert demo["intl"] is True
+    assert demo["sex"] == "male" and demo["race5"] == "White" and demo["urm"] is False
+
+
 def test_registrar_join_is_all_or_none_and_validates():
     # Every participant gets a demographics dict, so the all-or-none validator passes.
-    registrar = {"u1": {"sex": "male", "race": "White", "intl": False, "first_gen": False}}
+    registrar = {"u1": {"Sex": "M", "Ethnic Group Descrshort": "White",
+                        "Citizenship Status Descrshort": "U.S. Citzn",
+                        "First Gen Undergraduate Stdnt Ind": "N"}}
     obj = _export([_raw("u1", "A"), _raw("u2", "B1")], registrar=registrar)
     canonical.validate_inapp(obj)
     assert all("demographics" in p for p in obj["participants"])
 
 
 def test_registrar_unknown_sex_degrades_to_null():
-    registrar = {"u1": {"sex": "nonbinary", "race": "Asian", "intl": True, "first_gen": True}}
+    registrar = {"u1": {"Sex": "U", "Ethnic Group Descrshort": "Asian",
+                        "Citizenship Status Descrshort": "Non Res.",
+                        "First Gen Undergraduate Stdnt Ind": "Y"}}
     obj = _export([_raw("u1", "A")], registrar=registrar)
     demo = obj["participants"][0]["demographics"]
-    assert demo["sex"] is None          # not in SEX_VALUES → null
+    assert demo["sex"] is None          # "U" not F/M → null
     assert demo["race5"] == "Asian" and demo["intl"] is True
 
 

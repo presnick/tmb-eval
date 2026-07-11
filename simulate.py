@@ -56,14 +56,19 @@ DEFAULT_N = 600
 # exercising complete-case handling + coverage reporting. Race uses RAW registrar
 # labels so `canonical.code_race` (raw → race5 + urm) is exercised on the sim path.
 SIM_SEX = [("female", 0.49), ("male", 0.49), (None, 0.02)]
+# Short labels match the delivered RO `Ethnic Group Descrshort` vocabulary so the
+# sim path exercises the real `canonical.code_race`. Kept in the same order /
+# probabilities as before the relabel, so each draw codes to the identical
+# (race5, urm) and the golden reports are unaffected. (The "Not Indic" missing
+# sentinel is covered by the focused coding unit test, not the sim marginals.)
 SIM_RACE_RAW = [
     ("White", 0.52),
     ("Asian", 0.18),
-    ("Hispanic or Latino", 0.08),
-    ("Black or African American", 0.05),
-    ("American Indian or Alaska Native", 0.01),
-    ("Native Hawaiian or Other Pacific Islander", 0.01),
-    ("Two or More Races", 0.10),
+    ("Hispanic", 0.08),
+    ("Black", 0.05),
+    ("Native Amr", 0.01),
+    ("Hawaiian", 0.01),
+    ("2 or More", 0.10),
     (None, 0.05),
 ]
 SIM_INTL = [(True, 0.08), (False, 0.90), (None, 0.02)]

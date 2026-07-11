@@ -34,6 +34,34 @@ To be committable, such a file must be named with the `*.canonical.json` suffix
   or **raw free-text** — these are **restricted-access only** and are **never**
   released here (pre-registration §6). Only *synthetic* demographics may ship.
 
+## The registrar source file (sensitive input — lives here, never committed)
+
+This directory is also the **permanent, sole home of the approved Registrar pull**,
+`registrar-2026.csv` (identity + demographics: sex, race/ethnicity, citizenship,
+first-generation). It is:
+
+- **The eval join source.** `registrar.py` loads it into the `{referral id → raw
+  record}` map keyed by lowercased Campus Id / email; `inapp_exporter` joins it onto
+  completers **by campus id/email before hashing**, coding raw RO labels → canonical
+  fields via the registered `canonical.code_*` maps. Only the hashed `user_ref` and the
+  coded `demographics` block leave the exporter — the raw file and raw labels never do.
+- **Kept raw on disk.** The file stays exactly as the Registrar delivered it (raw short
+  labels: `F`/`M`, `Black`, `Non Res.`, `Y`, …). Coding is applied at export time from
+  frozen code, so it is reproducible and the raw values remain the ground truth.
+- **Restricted PII, gitignored by default.** It does not match the `*.canonical.json`
+  allow-list, so it is invisible to `git add` (see below). It is **never** committed and
+  is the custodian copy for the whole study — there is no DB backup (demographics are
+  deliberately kept out of the application database).
+- **The source of the upload roster.** The app repo's `scripts/ingest_registrar.py`
+  reads this file and derives a demographics-**stripped** copy (allowlist columns only)
+  to the app repo's `private/` for the admin CSV upload. Demographics never enter that
+  copy, the browser, or the app DB. (That strip script lives in the app repo, not this
+  analysis repo — it is app-operational; the analysis-side *join* loader is `registrar.py`
+  here.)
+
+The repo still ships this directory **empty** (only this README + `.gitkeep` are
+tracked); `registrar-2026.csv` exists solely in the local/analysis checkout.
+
 ## How the guard works
 
 The repository `.gitignore` denies the whole `data/` tree by default and re-allows

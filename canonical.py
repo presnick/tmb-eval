@@ -59,34 +59,56 @@ SATISFACTION_MIN, SATISFACTION_MAX = 1, 5
 # Registrar sex (binary as recorded); null = missing / other / unknown.
 SEX_VALUES = ("female", "male")
 
+# Raw RO `Sex` code → canonical sex. The RO file records F/M and a rare "U"
+# (unknown); anything not F/M (incl. "U", blank) → None (missing, complete-case
+# excluded). Confirmed against roster-2026-July7.csv: {F, M, U}.
+SEX_RAW_TO_CANON = {"F": "female", "M": "male"}
+
 # 5-bucket race for the additive ANCOVA (§5.1a). Rare raw categories fold into
 # "Other/Multiple" a priori. The *scheme* (these buckets + the URM membership
 # set below) is registered now; the exact raw-label → bucket assignment is
 # confirmed mechanically against the RO file when it lands (so it is not a DOF).
 RACE5_VALUES = ("White", "Asian", "Black", "Hispanic", "Other/Multiple")
 
-# Provisional standard (IPEDS-style) raw registrar race labels → 5-bucket race.
-# Confirmed against the actual RO column values on arrival; an unrecognized
-# non-empty label folds to "Other/Multiple" (the a-priori "rare → Other" rule).
+# Raw RO `Ethnic Group Descrshort` label → 5-bucket race. Reconciled mechanically
+# against roster-2026-July7.csv observed values {White, Asian, Hispanic, Black,
+# "2 or More", "Not Indic", "Native Amr", Hawaiian} — the registered "scheme" (§4.4)
+# applied to the actual short labels (not a DOF). An unrecognized *non-empty* label
+# still folds to "Other/Multiple" (the a-priori "rare → Other" rule); the explicit
+# "not indicated" sentinel below is treated as missing, not a race.
 RACE_RAW_TO_RACE5 = {
     "White": "White",
     "Asian": "Asian",
-    "Black or African American": "Black",
-    "Hispanic or Latino": "Hispanic",
-    "American Indian or Alaska Native": "Other/Multiple",
-    "Native Hawaiian or Other Pacific Islander": "Other/Multiple",
-    "Two or More Races": "Other/Multiple",
+    "Black": "Black",
+    "Hispanic": "Hispanic",
+    "Native Amr": "Other/Multiple",
+    "Hawaiian": "Other/Multiple",
+    "2 or More": "Other/Multiple",
 }
+
+# Raw race labels that denote "not indicated" rather than a category → coded as
+# missing (None), complete-case excluded. Distinct from an unrecognized label,
+# which folds to Other/Multiple.
+RACE_RAW_MISSING = frozenset({"Not Indic"})
 
 # URM = Black + Hispanic + Native American (registered, for the confirmatory
 # URM-vs-non-URM baseline contrast). Derived from the RAW race label, NOT from
 # `race5`, because race5 folds Native American into "Other/Multiple" — deriving
 # URM from race5 would silently lose that group. Kept as a separate stored field.
-URM_RAW_RACES = frozenset({
-    "Black or African American",
-    "Hispanic or Latino",
-    "American Indian or Alaska Native",
-})
+URM_RAW_RACES = frozenset({"Black", "Hispanic", "Native Amr"})
+
+# Raw RO `Citizenship Status Descrshort` → international flag. Observed values
+# {U.S. Citzn, Non Res., Perm. Res.}. REGISTERED analytic call (§4.4): only
+# non-resident aliens are international; U.S. citizens AND permanent residents are
+# domestic. Unrecognized / blank → None (missing).
+CITIZENSHIP_INTL_RAW = frozenset({"Non Res."})
+CITIZENSHIP_DOMESTIC_RAW = frozenset({"U.S. Citzn", "Perm. Res."})
+
+# Raw RO `First Gen Undergraduate Stdnt Ind` → boolean. Observed values {Y, N,
+# blank}. Y → True, N → False, blank/other → None (missing). NB: the raw value is
+# a string, so it must be decoded here — never `bool("N")`, which is truthy.
+FIRSTGEN_TRUE_RAW = frozenset({"Y"})
+FIRSTGEN_FALSE_RAW = frozenset({"N"})
 
 # Canonical demographic field keys carried under a participant's `demographics`.
 DEMOGRAPHIC_FIELDS = ("sex", "race5", "urm", "intl", "first_gen")
@@ -103,14 +125,40 @@ SMALL_CELL_K = 10
 def code_race(raw_race: Any) -> tuple[str | None, bool | None]:
     """Map a raw registrar race label → (`race5` bucket, `urm` flag).
 
-    Missing (None / blank) → (None, None): a missing race, complete-case excluded
-    per analysis. An unrecognized non-empty label folds to ("Other/Multiple",
-    False) under the registered "rare → Other/Multiple" rule.
+    Missing (None / blank / an explicit "not indicated" sentinel) → (None, None):
+    complete-case excluded per analysis. An unrecognized non-empty label folds to
+    ("Other/Multiple", False) under the registered "rare → Other/Multiple" rule.
     """
     if raw_race is None or (isinstance(raw_race, str) and not raw_race.strip()):
         return None, None
+    if raw_race in RACE_RAW_MISSING:
+        return None, None
     race5 = RACE_RAW_TO_RACE5.get(raw_race, "Other/Multiple")
     return race5, raw_race in URM_RAW_RACES
+
+
+def code_sex(raw_sex: Any) -> str | None:
+    """Raw RO `Sex` code → canonical `("female"|"male")`, else None (missing)."""
+    return SEX_RAW_TO_CANON.get(raw_sex)
+
+
+def code_intl(raw_citizenship: Any) -> bool | None:
+    """Raw RO citizenship status → `intl` bool. Non-resident → True; citizen /
+    permanent resident → False; unrecognized / blank → None (missing)."""
+    if raw_citizenship in CITIZENSHIP_INTL_RAW:
+        return True
+    if raw_citizenship in CITIZENSHIP_DOMESTIC_RAW:
+        return False
+    return None
+
+
+def code_first_gen(raw_first_gen: Any) -> bool | None:
+    """Raw RO first-gen indicator → bool. `Y` → True, `N` → False, else None."""
+    if raw_first_gen in FIRSTGEN_TRUE_RAW:
+        return True
+    if raw_first_gen in FIRSTGEN_FALSE_RAW:
+        return False
+    return None
 
 
 def small_cell_suppressed(n: int, *, k: int = SMALL_CELL_K) -> bool:

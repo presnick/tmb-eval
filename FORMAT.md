@@ -100,6 +100,15 @@ Field contract (guaranteed by `inapp_exporter`):
   boolean|null. The retired name-inferred gender proxy is **gone**. The open
   published microdata **omits** `demographics` (§6); the real linked dataset is
   restricted-access.
+  - *Input & coding.* The pull is the file `data/registrar-2026.csv` (raw RO short
+    labels, restricted PII, gitignored — see [`data/README.md`](data/README.md)),
+    loaded by `registrar.py` and coded to the fields above by the registered
+    `canonical.code_*` maps at export time: `Sex` `F`/`M`→`female`/`male` (else null);
+    `Ethnic Group Descrshort` short labels→`race5`/`urm` (`Not Indic`→null);
+    `Citizenship Status Descrshort` `Non Res.`→`intl` true, citizen/permanent-resident
+    →false; `First Gen … Ind` `Y`/`N`→bool. All missing/unmapped values → `null`
+    (complete-case per analysis; **sex is binary as recorded — `U`/unknown is null, not
+    a third category**).
 
 ### Anonymization — id ordering is removed
 

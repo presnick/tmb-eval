@@ -103,21 +103,72 @@ Differential attrition detected → Lee (2009) bounds on the TMB effect (post �
 
 - ✓ Consistent: per arm the completer count matches each item's pool n (within 1.0% tolerance). [a21]
 
+## Secondary confirmatory — demographic (conditional on registrar release)
+
+### §5.1a — Covariate-adjusted ATE (additive ANCOVA) + unadjusted companion
+
+*Additive model `outcome ~ arm + sex + race5 + intl + first_gen` (OLS, HC-robust SEs); the arm coefficient is the adjusted module effect (B − A), reported beside the unadjusted two-sample estimate on the **same** complete-case subsample. **Additive by design** — main effects only, no `arm × group` interaction. Same directional claim as the primary; precision/robustness, not a replacement, reported regardless of result. [a22]*
+
+| hypothesis | n (A / B) | adjusted ATE (95% CI), p | unadjusted, same subsample (95% CI), p |
+|---|---:|---|---|
+| H1 expected peer agreement (0–100%) | 147 / 235 | -6.61 [-10.54, -2.69], p=0.0010 | -6.20 [-10.09, -2.30], p=0.0019 |
+| H2 in-class comfort (1–5) | 147 / 235 | 0.339 [0.163, 0.514], p=0.0002 | 0.353 [0.179, 0.528], p=<0.0001 |
+| H3 out-of-class seeking (1–5) | 147 / 235 | 0.147 [-0.029, 0.323], p=0.1018 | 0.154 [-0.018, 0.327], p=0.0793 |
+
+### Baseline hypotheses — in-class comfort (1–5) at baseline (arm A completers)
+
+*Directional main-effect claim (conditional): women / URM / international / first-generation students start with **lower** baseline in-class comfort (estimand: arm A, untreated). Difference is focal − reference; a group cell below k=10 is suppressed. [a23]*
+
+| contrast | n (focal / ref) | mean (focal / ref) | difference focal − ref (95% CI), p |
+|---|---:|---|---|
+| women vs men | 93 / 73 | 3.301 / 3.219 | 0.082 [-0.189, 0.353], p=0.5511 |
+| URM vs non-URM | 11 / 146 | 3.000 / 3.295 | -0.295 [-0.906, 0.317], p=0.3129 |
+| international vs domestic | 12 / 153 | 3.333 / 3.255 | 0.078 [-0.557, 0.714], p=0.7931 |
+| first-gen vs continuing | 27 / 135 | 3.296 / 3.274 | 0.022 [-0.260, 0.304], p=0.8749 |
+
 ## Exploratory (non-confirmatory)
 
-### Gender-proxy moderation of the TMB effect (H1–H3)
+*Conditional on the registrar demographic release; **main-effect group contrasts only**, no confirmatory claim. The name-inferred gender proxy has been retired.*
 
-*Coarse name-inferred gender proxy (§5.7): noisy, and differentially less accurate for unisex / non-Western names, so it partly stands in for name/culture. Suggestive only — **no confirmatory claim** — and because misclassification attenuates the interaction, a null here is not dispositive.*
+### Demographic coverage (completers)
 
-- Proxy coverage: **91.7% classified** (F=211, M=188), unknown 8.3% of 435 completers. [a22]
+- Among **435** completers: sex 97.7%, race 95.4%, international 98.6%, first-gen 95.6% coverage. [a24]
+- race5 (completers): Asian 79, Black 17, Hispanic 29, Other/Multiple 60, White 230.
 
-Effect is the arm A→B mean difference (post − pre) within each stratum; the interaction is their difference (F − M) with a 95% CI and two-sided p. [a23]
+### Satisfaction ("recommend") by group [a25]
 
-| hypothesis | effect (F) | effect (M) | interaction F−M (95% CI), p |
-|---|---|---|---|
-| H1 peer agreement | -8.898 (n=86/125) | -2.363 (n=73/115) | -6.535 [-14.285, 1.215], p=0.0984 |
-| H2 in class comfort | 0.539 (n=86/125) | 0.342 (n=73/115) | 0.197 [-0.149, 0.543], p=0.2644 |
-| H3 out of class seeking | 0.107 (n=86/125) | 0.061 (n=73/115) | 0.046 [-0.293, 0.384], p=0.7910 |
+*Powered group-level difference, no strong prior; non-confirmatory.*
+
+| contrast | n (focal / ref) | mean (focal / ref) | difference focal − ref (95% CI), p |
+|---|---:|---|---|
+| women vs men | 215 / 210 | 3.926 / 3.952 | -0.027 [-0.177, 0.123], p=0.7259 |
+| URM vs non-URM | 48 / 367 | 4.000 / 3.937 | 0.063 [-0.167, 0.293], p=0.5881 |
+| international vs domestic | 36 / 393 | 3.833 / 3.949 | -0.116 [-0.422, 0.191], p=0.4495 |
+| first-gen vs continuing | 72 / 344 | 4.139 / 3.898 | 0.241 [0.045, 0.437], p=0.0167 |
+
+### Baseline differences — other constructs (arm A completers) [a26]
+
+*The in-class-comfort baseline is the confirmatory claim (above); these two constructs are its exploratory companions.*
+
+**expected peer agreement (0–100%)**
+
+| contrast | n (focal / ref) | mean (focal / ref) | difference focal − ref (95% CI), p |
+|---|---:|---|---|
+| women vs men | 93 / 73 | 50.37 / 50.07 | 0.30 [-5.88, 6.48], p=0.9244 |
+| URM vs non-URM | 11 / 146 | 61.00 / 49.99 | 11.01 [1.81, 20.20], p=0.0225 |
+| international vs domestic | 12 / 153 | 60.67 / 49.61 | 11.06 [1.70, 20.42], p=0.0237 |
+| first-gen vs continuing | 27 / 135 | 51.11 / 50.45 | 0.66 [-8.74, 10.06], p=0.8874 |
+
+**out-of-class seeking (1–5)**
+
+| contrast | n (focal / ref) | mean (focal / ref) | difference focal − ref (95% CI), p |
+|---|---:|---|---|
+| women vs men | 93 / 73 | 3.538 / 3.397 | 0.140 [-0.122, 0.403], p=0.2922 |
+| URM vs non-URM | 11 / 146 | 3.545 / 3.438 | 0.107 [-0.369, 0.583], p=0.6337 |
+| international vs domestic | 12 / 153 | 3.250 / 3.477 | -0.227 [-0.789, 0.334], p=0.3973 |
+| first-gen vs continuing | 27 / 135 | 3.333 / 3.481 | -0.148 [-0.489, 0.193], p=0.3856 |
+
+*`arm × group` moderation (differential treatment effects) is **deliberately omitted** as underpowered: at a fixed enrollment N the interaction MDE (≈ 0.13 SD balanced, up to ≈ 0.19 SD on skewed axes) dwarfs the plausible differential (~0.05 SD) and the main-effect MDE (≈ 0.06 SD), additional cohorts cannot rescue it (N is ~fixed per year), and single-axis moderation is blind to intersectional effects while the full crossing explodes into hopeless cells. Every demographic look here is therefore a **main effect** (§5.7).*
 
 ## Audit trail
 
@@ -144,8 +195,11 @@ Each headline figure above cites a tag resolving here to its computation and dat
 - **[a19]** Completion rate among starters, per arm; attrition.completion_by_arm; data queries.sql:starter_counts.
 - **[a20]** Lee (2009) trimming bounds on the affected TMB contrasts, trimming the over-selected arm; attrition.lee_bounds.
 - **[a21]** Sway completion ⇔ pool-inclusion check: per-arm completer count vs pool n (each item) + cross-item equality; sway.pool_integrity_check.
-- **[a22]** Gender-proxy coverage among completers; exploratory._coverage. Coarse name-inferred proxy (§5.7), no confirmatory claim.
-- **[a23]** Gender moderation: arm A→B Welch effect within each proxy stratum and the difference-in-differences (F−M) interaction; exploratory._moderation.
+- **[a22]** Additive ANCOVA (outcome ~ arm + sex + race5 + intl + first_gen; OLS, HC1 robust SEs); arm coefficient = adjusted ATE (B − A), beside the unadjusted Welch on the same complete-case subsample; demographics.additive_ancova. Secondary confirmatory, conditional (§5.1a).
+- **[a23]** Baseline group-difference contrasts on in-class comfort among arm-A completers (estimand: untreated baseline); focal − reference Welch mean difference; demographics.group_difference. Secondary confirmatory, conditional; k=10 small-cell suppression (§5 / §6).
+- **[a24]** Per-field demographic coverage among completers (complete-case denominators) + k-anon-suppressed race5 breakdown; demographics.coverage. Conditional, non-confirmatory (§5.7).
+- **[a25]** Differential satisfaction ('recommend') by demographic group (both arms); focal − reference Welch mean difference; demographics.group_difference. Exploratory, non-confirmatory (§5.7).
+- **[a26]** Baseline (arm-A completer) group differences on the two non-confirmatory constructs (expected peer agreement, out-of-class seeking); demographics.group_difference. Exploratory (§5.7).
 
 ---
 

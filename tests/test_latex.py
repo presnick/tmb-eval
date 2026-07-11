@@ -89,10 +89,39 @@ def test_real_source_flag_is_false_and_no_warning():
 
 def test_tables_are_booktabs_and_populated():
     tex = latex.render_tables(_results("realistic"))
-    assert tex.count("\\begin{table}") == 2                 # confirmatory + gender
+    assert tex.count("\\begin{table}") == 3                 # confirmatory + ANCOVA + demographic
     assert "\\toprule" in tex and "\\bottomrule" in tex
     assert "\\label{tab:tmb-confirmatory}" in tex
+    assert "\\label{tab:tmb-ancova}" in tex
+    assert "\\label{tab:tmb-demographic}" in tex
     assert "Expected peer agreement" in tex
+
+
+# --- conditional demographic macros ---------------------------------------
+
+def test_demographic_macros_present_and_track_results():
+    res = _results("baseline_gap")
+    macros = _macro_map(res)
+    assert macros["tmbDemographicsAvailable"] == "true"
+    # ANCOVA adjusted arm effect for H2 matches the results object.
+    adj = res["demographics"]["ancova"]["h2-comfort"]["adjusted"]["coef"]
+    assert macros["tmbHtwoAdjDiff"] == f"{adj:.3f}"
+    # The injected female-lower baseline surfaces as a negative sex baseline macro.
+    assert macros["tmbBaselineSexDiff"].startswith("-")
+
+
+def test_demographic_macros_placeholder_when_not_conducted():
+    macros = _macro_map(_results("no_demographics"))
+    assert macros["tmbDemographicsAvailable"] == "false"
+    for name in ("tmbHtwoAdjDiff", "tmbHoneAdjP", "tmbBaselineSexDiff", "tmbSatisUrmP"):
+        assert macros[name] == latex.PLACEHOLDER
+
+
+def test_ancova_suppressed_macro_on_ceiling():
+    # H3 is ceiling in this scenario → ANCOVA not conducted → placeholder.
+    macros = _macro_map(_results("ceiling"))
+    assert macros["tmbHthreeAdjDiff"] == latex.PLACEHOLDER
+    assert macros["tmbHoneAdjDiff"] != latex.PLACEHOLDER    # H1 still conducted
 
 
 def test_index_lists_every_macro():

@@ -36,9 +36,95 @@ PEER_MIN, PEER_MAX = 0, 100
 
 INAPP_SOURCES = ("db-export", "simulate")
 
-# Exploratory gender proxy (§5.7). Coarse, name-inferred, treated as suggestive
-# only. Optional per participant; absent is treated as "unknown" downstream.
-GENDER_VALUES = ("F", "M", "unknown")
+# Satisfaction ("recommend", §4.2) — the universal post-completion item
+# ("Would you recommend this course…"), coded 1-5 like the engagement items.
+# Present for completers of BOTH arms (they all reach the conclusion's
+# `conclusion/post-survey/recommend` step), null otherwise. It is NOT one of the
+# three evaluation constructs — it is carried per participant as an OPTIONAL,
+# top-level field and analyzed only in the conditional demographic tiers
+# (exploratory satisfaction-by-group, §5.7). Absent → treated as null downstream.
+SATISFACTION_MIN, SATISFACTION_MAX = 1, 5
+
+# ---------------------------------------------------------------------------
+# Administrative demographics (§4.4) — CONDITIONAL on an IRB + data-steward-
+# approved Registrar pull. The former name-inferred gender proxy is retired.
+#
+# Optional per participant, all-or-none across the cohort: when the registrar
+# join was applied every participant carries a `demographics` dict (fields may
+# still be null for a non-match / an unreleased field); when it was not, NO
+# participant carries the key and every demographic tier no-ops. The primary
+# H1–H5 pipeline never reads demographics, so it runs identically either way.
+# ---------------------------------------------------------------------------
+
+# Registrar sex (binary as recorded); null = missing / other / unknown.
+SEX_VALUES = ("female", "male")
+
+# 5-bucket race for the additive ANCOVA (§5.1a). Rare raw categories fold into
+# "Other/Multiple" a priori. The *scheme* (these buckets + the URM membership
+# set below) is registered now; the exact raw-label → bucket assignment is
+# confirmed mechanically against the RO file when it lands (so it is not a DOF).
+RACE5_VALUES = ("White", "Asian", "Black", "Hispanic", "Other/Multiple")
+
+# Provisional standard (IPEDS-style) raw registrar race labels → 5-bucket race.
+# Confirmed against the actual RO column values on arrival; an unrecognized
+# non-empty label folds to "Other/Multiple" (the a-priori "rare → Other" rule).
+RACE_RAW_TO_RACE5 = {
+    "White": "White",
+    "Asian": "Asian",
+    "Black or African American": "Black",
+    "Hispanic or Latino": "Hispanic",
+    "American Indian or Alaska Native": "Other/Multiple",
+    "Native Hawaiian or Other Pacific Islander": "Other/Multiple",
+    "Two or More Races": "Other/Multiple",
+}
+
+# URM = Black + Hispanic + Native American (registered, for the confirmatory
+# URM-vs-non-URM baseline contrast). Derived from the RAW race label, NOT from
+# `race5`, because race5 folds Native American into "Other/Multiple" — deriving
+# URM from race5 would silently lose that group. Kept as a separate stored field.
+URM_RAW_RACES = frozenset({
+    "Black or African American",
+    "Hispanic or Latino",
+    "American Indian or Alaska Native",
+})
+
+# Canonical demographic field keys carried under a participant's `demographics`.
+DEMOGRAPHIC_FIELDS = ("sex", "race5", "urm", "intl", "first_gen")
+
+# k-anonymity small-cell suppression for *published aggregate* demographic cells
+# (§6). Self-adopted (IRB sets no threshold); a reported group cell with n < K is
+# suppressed in output. Non-binding given the coarse single-axis groups, but
+# registered. This is a disclosure rule, not an analysis floor — the additive
+# ANCOVA never suppresses (its covariates borrow strength; no crossed cell is
+# separately estimated).
+SMALL_CELL_K = 10
+
+
+def code_race(raw_race: Any) -> tuple[str | None, bool | None]:
+    """Map a raw registrar race label → (`race5` bucket, `urm` flag).
+
+    Missing (None / blank) → (None, None): a missing race, complete-case excluded
+    per analysis. An unrecognized non-empty label folds to ("Other/Multiple",
+    False) under the registered "rare → Other/Multiple" rule.
+    """
+    if raw_race is None or (isinstance(raw_race, str) and not raw_race.strip()):
+        return None, None
+    race5 = RACE_RAW_TO_RACE5.get(raw_race, "Other/Multiple")
+    return race5, raw_race in URM_RAW_RACES
+
+
+def small_cell_suppressed(n: int, *, k: int = SMALL_CELL_K) -> bool:
+    """Whether an aggregate cell of size `n` must be suppressed under the k-anon
+    disclosure standard (§6)."""
+    return n < k
+
+
+def has_demographics(inapp: dict[str, Any]) -> bool:
+    """Whether the conditional registrar-demographic tiers can run: True iff the
+    participants carry a `demographics` key (the join was applied). All-or-none by
+    construction, so the first participant decides."""
+    parts = inapp.get("participants") or []
+    return bool(parts) and "demographics" in parts[0]
 
 
 class ValidationError(Exception):
@@ -81,6 +167,11 @@ def validate_inapp(obj: Any) -> None:
     if not isinstance(participants, list):
         raise ValidationError("inapp: participants must be a list")
 
+    # Demographics are all-or-none across the cohort (§4.4). The first participant
+    # sets the expectation; each row must match so a half-joined export is rejected.
+    demo_expected = bool(participants) and isinstance(participants[0], dict) \
+        and "demographics" in participants[0]
+
     seen_refs: set[str] = set()
     for i, p in enumerate(participants):
         where = f"inapp.participants[{i}]"
@@ -120,11 +211,38 @@ def validate_inapp(obj: Any) -> None:
             if val is not None:
                 _check_int_in(val, 1, 5, f"{where}.responses.{item}")
 
-        # Optional exploratory gender proxy (§5.7). Absent is allowed (→ unknown).
-        if "gender_proxy" in p and p["gender_proxy"] not in GENDER_VALUES:
+        # Optional satisfaction ("recommend", §4.2). Absent → null; when present
+        # it is an integer 1-5 (or null for a non-completer / unanswered).
+        sat = p.get("satisfaction")
+        if sat is not None:
+            _check_int_in(sat, SATISFACTION_MIN, SATISFACTION_MAX, f"{where}.satisfaction")
+
+        # Optional administrative demographics (§4.4), conditional on release.
+        if ("demographics" in p) != demo_expected:
             raise ValidationError(
-                f"{where}.gender_proxy: must be one of {GENDER_VALUES}, got {p['gender_proxy']!r}"
+                f"{where}.demographics: demographics must be present on all "
+                f"participants or none (registrar join is all-or-none)"
             )
+        if "demographics" in p:
+            _validate_demographics(p["demographics"], f"{where}.demographics")
+
+
+def _validate_demographics(demo: Any, where: str) -> None:
+    """Validate a participant `demographics` dict. Every field is optional (null =
+    missing / unreleased, handled complete-case per analysis); unknown keys are
+    rejected so a mis-mapped registrar column is caught, not silently carried."""
+    if not isinstance(demo, dict):
+        raise ValidationError(f"{where}: must be an object")
+    extra = set(demo.keys()) - set(DEMOGRAPHIC_FIELDS)
+    if extra:
+        raise ValidationError(f"{where}: unexpected keys {sorted(extra)}; allowed {list(DEMOGRAPHIC_FIELDS)}")
+    if demo.get("sex") is not None and demo["sex"] not in SEX_VALUES:
+        raise ValidationError(f"{where}.sex: must be one of {SEX_VALUES} or null, got {demo['sex']!r}")
+    if demo.get("race5") is not None and demo["race5"] not in RACE5_VALUES:
+        raise ValidationError(f"{where}.race5: must be one of {RACE5_VALUES} or null, got {demo['race5']!r}")
+    for flag in ("urm", "intl", "first_gen"):
+        if demo.get(flag) is not None and not isinstance(demo[flag], bool):
+            raise ValidationError(f"{where}.{flag}: must be a boolean or null, got {demo.get(flag)!r}")
 
 
 def finalize_inapp(

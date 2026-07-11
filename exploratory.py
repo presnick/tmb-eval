@@ -1,115 +1,61 @@
-"""Exploratory analyses (pre-registration §5.7) — NON-confirmatory.
+"""Exploratory analyses (pre-registration §5.7) — NON-confirmatory, main-effect only.
 
-Currently one line: a **gender subgroup look** at whether the TMB module effect
-(H1–H3) is *moderated* by a coarse, name-inferred gender proxy. For each item we
-compute the arm A→B effect **within** each proxy stratum and the **interaction**
-(difference-in-differences, F minus M) via a lightweight two-independent-groups
-combination — no regression machinery (consistent with the confirmatory non-goals).
+The retired name-inferred gender proxy is replaced by conditional, registrar-
+demographic **group-difference** looks (all single-axis main effects):
 
-Everything here carries **no confirmatory claim** and is labeled exploratory in
-output. The proxy is noisy and differentially less accurate for unisex / non-Western
-names, so it partly stands in for name/culture rather than gender; misclassification
-*attenuates* the interaction, so a null here is not dispositive.
+- differential **satisfaction ("recommend") by group** — women / URM / international
+  / first-gen vs. their complements, across both arms (satisfaction is the universal
+  post-completion item), and
+- **baseline differences on the other two constructs** (expected peer agreement,
+  out-of-class seeking), among arm-A completers. In-class comfort's baseline is the
+  *confirmatory* claim (§5, in `comparisons`); these two are its exploratory
+  companions — powered group-level looks with no strong prior.
 
-The "satisfaction by gender" line in §5.7 is out of scope for this code — satisfaction
-lives in the post-completion survey, a different dataset not carried by `inapp-eval-1`.
+`arm × group` **moderation is deliberately omitted** as underpowered (interaction
+MDE ≈ 0.13–0.19 SD vs. a plausible ~0.05 SD differential and a 0.06 SD main-effect
+MDE; see §5.7 / plan Non-Goals). There is intentionally **no interaction / moderation
+code** here — every look is a main-effect group contrast via `demographics`.
+
+Everything is labeled exploratory and carries **no confirmatory claim**. The whole
+tier is conditional on the registrar demographic release; absent, it reports
+`available: False` ("not conducted").
 """
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
-from scipy import stats
-
 import canonical
-import comparisons
-import stats_primitives as sp
+import demographics
 
-STRATA = ("F", "M")
-_Z_95 = 1.959963984540054
-
-
-def _gender(p: dict[str, Any]) -> str:
-    return p.get("gender_proxy") or "unknown"
-
-
-def _completer_values(inapp: dict[str, Any], arm: str, item: str, gender: str) -> list[int]:
-    return [
-        p["responses"][item]
-        for p in inapp["participants"]
-        if p["arm"] == arm and p["completed"] and _gender(p) == gender
-        and p["responses"][item] is not None
-    ]
-
-
-def _stratum_effect(pre: list[int], post: list[int]) -> dict[str, Any] | None:
-    """Arm A→B effect within one stratum: Welch mean difference + its exact SE.
-    Returns None if either side is too small for a variance."""
-    if len(pre) < 2 or len(post) < 2:
-        return None
-    w = sp.welch_test(pre, post)
-    se = math.sqrt(w["sd_pre"] ** 2 / w["n_pre"] + w["sd_post"] ** 2 / w["n_post"])
-    return {
-        "n_pre": w["n_pre"], "n_post": w["n_post"],
-        "effect": w["mean_diff"], "se": se,
-        "ci_low": w["ci_low"], "ci_high": w["ci_high"], "p": w["p"],
-    }
-
-
-def _moderation(inapp: dict[str, Any], spec: dict[str, str]) -> dict[str, Any]:
-    item = spec["item"]
-    strata = {
-        g: _stratum_effect(
-            _completer_values(inapp, "A", item, g),
-            _completer_values(inapp, "B", item, g),
-        )
-        for g in STRATA
-    }
-
-    interaction = None
-    if strata["F"] and strata["M"]:
-        f, m = strata["F"], strata["M"]
-        did = f["effect"] - m["effect"]                       # F minus M
-        se = math.sqrt(f["se"] ** 2 + m["se"] ** 2)
-        if se > 0:
-            z = did / se
-            p = float(2 * stats.norm.sf(abs(z)))
-        else:
-            # Degenerate (zero within-stratum variance) — p is undefined.
-            z, p = float("nan"), float("nan")
-        interaction = {
-            "diff_in_diff": did, "se": se, "z": z, "p": p,
-            "ci_low": did - _Z_95 * se, "ci_high": did + _Z_95 * se,
-        }
-
-    return {
-        "id": spec["id"], "hypothesis": spec["hypothesis"], "item": item,
-        "scale": spec["scale"], "predicted_direction": spec["predicted_direction"],
-        "strata": strata, "interaction": interaction,
-    }
-
-
-def _coverage(inapp: dict[str, Any]) -> dict[str, Any]:
-    completers = [p for p in inapp["participants"] if p["completed"]]
-    counts = {g: 0 for g in canonical.GENDER_VALUES}
-    for p in completers:
-        counts[_gender(p)] += 1
-    n = len(completers)
-    classified = counts["F"] + counts["M"]
-    return {
-        "n_completers": n,
-        "counts": counts,
-        "classified_rate": (classified / n) if n else float("nan"),
-        "unknown_rate": (counts["unknown"] / n) if n else float("nan"),
-    }
+# The two exploratory baseline constructs (arm A). In-class comfort is excluded —
+# it is the confirmatory baseline hypothesis (§5), run in `comparisons`.
+EXPLORATORY_BASELINE_ITEMS = (canonical.PEER_ITEM, "out_of_class_seeking")
 
 
 def run(inapp: dict[str, Any]) -> dict[str, Any]:
-    """Gender-moderation of H1–H3 (exploratory). Returns coverage + per-hypothesis
-    stratified effects and the interaction."""
+    """Exploratory demographic group-difference looks. Returns `{available: False}`
+    when the registrar demographics were not released, so the report renders a
+    "not conducted" note rather than empty tables."""
     canonical.validate_inapp(inapp)
+    if not canonical.has_demographics(inapp):
+        return {"available": False}
+
+    parts = inapp["participants"]
     return {
-        "coverage": _coverage(inapp),
-        "by_hypothesis": {spec["id"]: _moderation(inapp, spec) for spec in comparisons.TMB_HYPOTHESES},
+        "available": True,
+        "coverage": demographics.coverage(parts),
+        # Satisfaction ("recommend") by group — both arms (universal post item).
+        "satisfaction_by_group": {
+            g["id"]: demographics.group_difference(parts, g, "satisfaction", predicted="none")
+            for g in demographics.GROUPS
+        },
+        # Baseline (arm A) differences on the two non-confirmatory constructs.
+        "baseline_other": {
+            item: {
+                g["id"]: demographics.group_difference(parts, g, item, arm="A", predicted="none")
+                for g in demographics.GROUPS
+            }
+            for item in EXPLORATORY_BASELINE_ITEMS
+        },
     }

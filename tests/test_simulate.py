@@ -88,12 +88,54 @@ def test_differential_attrition_scenario_has_lower_arm_a_completion():
 
 
 @pytest.mark.parametrize("scenario", simulate.SCENARIO_NAMES)
-def test_gender_proxy_emitted_and_valid(scenario):
+def test_demographics_emitted_and_valid(scenario):
     inapp, _ = simulate.simulate(scenario, seed=SEED)
-    genders = [p["gender_proxy"] for p in inapp["participants"]]
-    assert all(g in canonical.GENDER_VALUES for g in genders)
-    # Both classified strata and some unknowns are present at the default rates.
-    assert {"F", "M"} <= set(genders)
+    if scenario == "no_demographics":
+        assert canonical.has_demographics(inapp) is False
+        assert all("demographics" not in p for p in inapp["participants"])
+        return
+    assert canonical.has_demographics(inapp)
+    for p in inapp["participants"]:
+        d = p["demographics"]
+        assert set(d) == set(canonical.DEMOGRAPHIC_FIELDS)
+        assert d["sex"] in (*canonical.SEX_VALUES, None)
+        assert d["race5"] in (*canonical.RACE5_VALUES, None)
+    # Marginals produce every race5 bucket + both sexes across the cohort.
+    race5s = {p["demographics"]["race5"] for p in inapp["participants"]}
+    assert set(canonical.RACE5_VALUES) <= race5s
+
+
+@pytest.mark.parametrize("scenario", simulate.SCENARIO_NAMES)
+def test_satisfaction_present_for_completers_only(scenario):
+    inapp, _ = simulate.simulate(scenario, seed=SEED)
+    for p in inapp["participants"]:
+        if p["completed"]:
+            assert 1 <= p["satisfaction"] <= 5
+        else:
+            assert p["satisfaction"] is None
+
+
+def test_baseline_gap_scenario_injects_female_lower_comfort():
+    # Among arm-A completers, women's mean in-class comfort is materially below men's.
+    inapp, _ = simulate.simulate("baseline_gap", seed=SEED)
+    def mean_inc(sex):
+        vals = [p["responses"]["in_class_comfort"] for p in inapp["participants"]
+                if p["arm"] == "A" and p["completed"] and p["demographics"]["sex"] == sex]
+        return sum(vals) / len(vals)
+    assert mean_inc("female") < mean_inc("male") - 0.3
+
+
+def test_demographics_do_not_perturb_primary_draws():
+    # The demographic layer draws from a separate RNG stream, so removing it (the
+    # no_demographics scenario shares realistic's primary params) leaves the primary
+    # responses byte-identical.
+    realistic, _ = simulate.simulate("realistic", seed=SEED)
+    nodemo, _ = simulate.simulate("no_demographics", seed=SEED)
+    strip = lambda o: [
+        {k: v for k, v in p.items() if k not in ("satisfaction", "demographics")}
+        for p in o["participants"]
+    ]
+    assert strip(realistic) == strip(nodemo)
 
 
 def test_boundary_scenario_has_exact_zero_cluster():

@@ -99,15 +99,86 @@ def test_inapp_duplicate_user_ref_rejected():
         canonical.validate_inapp(obj)
 
 
-def test_gender_proxy_optional_and_validated():
+def test_satisfaction_optional_and_validated():
     obj = _valid_inapp()
     canonical.validate_inapp(obj)              # absent is fine (optional)
-    obj["participants"][0]["gender_proxy"] = "F"
-    obj["participants"][1]["gender_proxy"] = "unknown"
-    canonical.validate_inapp(obj)              # valid values pass
-    obj["participants"][0]["gender_proxy"] = "female"
-    with pytest.raises(ValidationError, match="gender_proxy"):
+    obj["participants"][0]["satisfaction"] = 5
+    obj["participants"][1]["satisfaction"] = None   # null (non-completer) is fine
+    canonical.validate_inapp(obj)
+    obj["participants"][0]["satisfaction"] = 6      # out of 1-5 range
+    with pytest.raises(ValidationError, match="satisfaction"):
         canonical.validate_inapp(obj)
+
+
+def _demo(sex="female", race5="White", urm=False, intl=False, first_gen=True):
+    return {"sex": sex, "race5": race5, "urm": urm, "intl": intl, "first_gen": first_gen}
+
+
+def test_demographics_optional_all_or_none():
+    obj = _valid_inapp()
+    canonical.validate_inapp(obj)              # absent on all is fine
+    # Present on every participant → valid.
+    for p in obj["participants"]:
+        p["demographics"] = _demo()
+    canonical.validate_inapp(obj)
+    # Present on some but not all → rejected (registrar join is all-or-none).
+    del obj["participants"][1]["demographics"]
+    with pytest.raises(ValidationError, match="all-or-none"):
+        canonical.validate_inapp(obj)
+
+
+def test_demographics_null_fields_allowed():
+    obj = _valid_inapp()
+    for p in obj["participants"]:
+        p["demographics"] = {"sex": None, "race5": None, "urm": None, "intl": None, "first_gen": None}
+    canonical.validate_inapp(obj)              # a non-match / unreleased field → null
+
+
+@pytest.mark.parametrize(
+    "mutate, needle",
+    [
+        (lambda d: d.update(sex="F"), "sex"),
+        (lambda d: d.update(race5="Latino"), "race5"),
+        (lambda d: d.update(urm="yes"), "urm"),
+        (lambda d: d.update(intl=1), "intl"),
+        (lambda d: d.update(first_gen="true"), "first_gen"),
+        (lambda d: d.update(citizenship="US"), "unexpected keys"),
+    ],
+)
+def test_demographics_rejections(mutate, needle):
+    obj = _valid_inapp()
+    for p in obj["participants"]:
+        p["demographics"] = _demo()
+    mutate(obj["participants"][0]["demographics"])
+    with pytest.raises(ValidationError) as exc:
+        canonical.validate_inapp(obj)
+    assert needle in str(exc.value)
+
+
+def test_code_race_and_urm_mapping():
+    assert canonical.code_race("White") == ("White", False)
+    assert canonical.code_race("Black or African American") == ("Black", True)
+    assert canonical.code_race("Hispanic or Latino") == ("Hispanic", True)
+    # Native American → URM but folds to Other/Multiple in race5 (the asymmetry).
+    assert canonical.code_race("American Indian or Alaska Native") == ("Other/Multiple", True)
+    assert canonical.code_race("Two or More Races") == ("Other/Multiple", False)
+    assert canonical.code_race("Klingon") == ("Other/Multiple", False)   # rare → Other
+    assert canonical.code_race(None) == (None, None)
+    assert canonical.code_race("  ") == (None, None)
+
+
+def test_small_cell_suppression_at_k():
+    assert canonical.small_cell_suppressed(9) is True
+    assert canonical.small_cell_suppressed(10) is False    # k=10, inclusive floor
+    assert canonical.SMALL_CELL_K == 10
+
+
+def test_has_demographics_detects_join():
+    obj = _valid_inapp()
+    assert canonical.has_demographics(obj) is False
+    for p in obj["participants"]:
+        p["demographics"] = _demo()
+    assert canonical.has_demographics(obj) is True
 
 
 def test_inapp_bool_is_not_a_valid_response():

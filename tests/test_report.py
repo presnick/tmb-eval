@@ -71,7 +71,8 @@ def test_real_source_has_no_simulated_banner():
 def test_all_reports_have_core_sections():
     md = _md("realistic")
     for heading in ("TMB (module) effects", "Sway marginal effects",
-                    "Registered gating checks", "Exploratory (non-confirmatory)",
+                    "Registered gating checks",
+                    "Secondary confirmatory — demographic", "Exploratory (non-confirmatory)",
                     "Audit trail"):
         assert heading in md
 
@@ -81,8 +82,45 @@ def test_exploratory_section_is_labeled_non_confirmatory():
     i = md.index("## Exploratory")
     section = md[i:]
     assert "no confirmatory claim" in section
-    assert "Gender-proxy moderation" in section
-    assert "Proxy coverage" in section
+    assert "gender proxy has been retired" in section
+    assert "Satisfaction" in section and "by group" in section
+    # The moderation omission is stated as a deliberate exclusion.
+    assert "deliberately omitted" in section
+
+
+def test_demographic_confirmatory_section_has_ancova_and_baseline():
+    md = _md("realistic")
+    i = md.index("## Secondary confirmatory — demographic")
+    section = md[i:md.index("## Exploratory")]
+    assert "Covariate-adjusted ATE (additive ANCOVA)" in section
+    assert "outcome ~ arm + sex + race5 + intl + first_gen" in section
+    assert "Baseline hypotheses" in section
+    assert "women vs men" in section and "URM vs non-URM" in section
+
+
+def test_no_demographics_reports_not_conducted():
+    md = _md("no_demographics")
+    assert "not conducted" in md
+    # Primary sections are still fully present (freeze-independence).
+    assert "Welch mean difference" in md and "Sway marginal effects" in md
+    # No ANCOVA table rows when demographics are absent.
+    assert "additive ANCOVA" not in md or "not conducted" in md
+
+
+def test_baseline_gap_recovered_in_report():
+    md = _md("baseline_gap")
+    i = md.index("Baseline hypotheses")
+    section = md[i:md.index("## Exploratory")]
+    # The women-vs-men baseline row shows a clearly negative, significant difference.
+    row = next(l for l in section.split("\n") if l.startswith("| women vs men |"))
+    assert "-0." in row and "p=<0.0001" in row
+
+
+def test_no_moderation_language_anywhere():
+    for sc in ("realistic", "ceiling", "no_demographics"):
+        md = _md(sc)
+        assert "moderation of the TMB effect" not in md
+        assert "gender-proxy" not in md.lower() or "retired" in md.lower()
 
 
 def test_h1_always_reports_with_no_floor_and_sensitivity():

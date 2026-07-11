@@ -31,7 +31,9 @@ private monorepo consumes it as a git submodule.
 | `pipeline.py` | Orchestrator: `analyze(inapp, sway)` → one structured results object (+ MDE) | ✅ Batch 4 |
 | `report.py` | Pre-registered Markdown report + audit trail | ✅ Batch 4 |
 | `queries.sql` | Raw-response extraction feeding `inapp_exporter` (DEFERRED real-data run) | ✅ Batch 4 |
-| `exploratory.py` | §5.7 gender-proxy moderation of H1–H3 (non-confirmatory) | ✅ |
+| `demographics.py` | Shared §4.4 machinery: group contrasts, additive ANCOVA, coverage (conditional) | ✅ |
+| `comparisons.py` (demographic) | §5.1a covariate-adjusted ATE + baseline group-difference hypotheses (conditional confirmatory) | ✅ |
+| `exploratory.py` | §5.7 main-effect demographic looks: satisfaction-by-group + other-construct baselines (non-confirmatory) | ✅ |
 | `latex.py` | Referenceable LaTeX: `\newcommand` macros + `booktabs` tables + index | ✅ |
 | `tests/golden/` | Committed sample report + LaTeX per scenario (golden-file drift guard) | ✅ Batch 4 |
 
@@ -39,7 +41,7 @@ private monorepo consumes it as a git submodule.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt            # runtime: numpy, scipy, gender-guesser
+pip install -r requirements.txt            # runtime: numpy, scipy, statsmodels
 pip install -r requirements-dev.txt        # tests: pytest
 ```
 
@@ -73,7 +75,9 @@ manuscript never hard-codes a number — regenerate and every figure updates:
 - `<scenario>.results.tex` — `\newcommand` macros, one per figure. `\input` it and
   reference e.g. `\tmbHoneDiff`, `\tmbHoneCIlow`, `\tmbHoneP`, `\tmbHfourPooling`.
 - `<scenario>.results-tables.tex` — ready-to-`\input` `booktabs` tables (H1–H5
-  confirmatory + the exploratory gender table). Needs `\usepackage{booktabs}`.
+  confirmatory + the §5.1a covariate-adjusted ATE + the conditional demographic
+  group differences). Needs `\usepackage{booktabs}`. Conditional cells render `--`
+  when the registrar demographics were not released.
 - `<scenario>.results-macros.md` — index of every macro and its meaning.
 
 ```latex
@@ -90,8 +94,10 @@ it. **Overleaf:** link the Overleaf project to this repo (git) so a regenerate +
 commit propagates automatically; otherwise re-upload the one `results.tex`.
 
 Scenarios: `null`, `realistic`, `ceiling`, `sway_pooling_equal`,
-`sway_pooling_diverge`, `differential_attrition`, `boundary` — see `simulate.py`
-docstring for what each exercises.
+`sway_pooling_diverge`, `differential_attrition`, `boundary`, `baseline_gap`
+(injected female-lower baseline, exercises the confirmatory demographic contrast),
+`no_demographics` (no registrar join → demographic tiers "not conducted") — see
+`simulate.py` docstring for what each exercises.
 
 ## Reproducibility & anonymization
 

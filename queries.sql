@@ -17,6 +17,15 @@
 -- NOT the generic `survey` the stages-2026.ts docstring mistakenly claims:
 --   arm A:  introduction/pre-survey/{peer-agreement,in-class,out-of-class}
 --   arm B:  conclusion/post-survey/{peer-agreement,in-class,out-of-class}
+-- Satisfaction ("recommend", §4.2) is a UNIVERSAL post-completion step both arms
+-- reach, keyed `conclusion/post-survey/recommend` regardless of arm
+-- (content/stages-2026.ts:631) — so it is selected on that single key, not COALESCEd.
+--
+-- Administrative demographics (§4.4) are NOT in this DB. They arrive as a separate
+-- IRB + data-steward-approved Registrar pull, keyed by campus id/email, and are
+-- passed to `inapp_exporter.export_inapp(..., registrar=…)` which joins them on the
+-- raw referral id before de-identification. Conditional on that release; absent, the
+-- demographic tiers no-op and this query is unchanged.
 --
 -- H1 KEY DEPENDENCY: the H1 item key is `peer-agreement` and its value is a
 -- stringified 0-100 number ONLY AFTER the sibling plan
@@ -35,7 +44,6 @@ SELECT
   u.assignment_group                                         AS assignment_group,
   TRUE                                                       AS started,        -- has a progress row
   (p.completed_at IS NOT NULL)                               AS completed,
-  u.first_name                                               AS first_name_raw, -- transient: exporter -> gender_proxy, then dropped (§5.7)
   COALESCE(
     p.answers ->> 'introduction/pre-survey/peer-agreement',
     p.answers ->> 'conclusion/post-survey/peer-agreement'
@@ -47,7 +55,8 @@ SELECT
   COALESCE(
     p.answers ->> 'introduction/pre-survey/out-of-class',
     p.answers ->> 'conclusion/post-survey/out-of-class'
-  )                                                          AS out_of_class_seeking_raw
+  )                                                          AS out_of_class_seeking_raw,
+  p.answers ->> 'conclusion/post-survey/recommend'           AS recommend_raw    -- satisfaction 1-5, universal (both arms), §4.2
 FROM users u
 JOIN progress p ON p.user_id = u.id
 WHERE u.assignment_group IN ('A', 'B1')   -- B2 is unassigned legacy (§2.4)

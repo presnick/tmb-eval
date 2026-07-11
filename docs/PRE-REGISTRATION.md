@@ -119,6 +119,35 @@ post-Sway estimate (§5.4), so its omission wastes no data.*
 - Completion rate among *starters* by arm (A vs. B) — the assumption check for
   the completers-only exclusion rule (§5.5).
 
+#### Secondary confirmatory — conditional on a Registrar demographic release
+
+The following are **confirmatory but conditional**: run *if and only if* an IRB +
+data-steward-approved University Registrar demographic pull (§3.2, §4.4) is released
+and linked to the TMB completer dataset. The trigger is **administrative** (a data
+steward + the IRB approve the pull), fixed here as a pre-specified if-then rule, and
+**not outcome-dependent** — so contingent confirmatory registration is legitimate
+(OSF explicitly supports conditional/if-then confirmatory plans). If the file is not
+released, these are reported as **not conducted**; the **primary H1–H5 do not depend
+on them**, so the registration freezes independent of the RO/IRB outcome. These are a
+**separate family** from H1–H5 (different estimand and, for the baselines, a
+within-arm baseline contrast rather than a treatment effect); like H1–H5 they carry
+**no family-wise correction** (§5.3). Every one is a **main effect** — no
+`arm × group` interaction is registered (see the moderation-omission note, §5.7).
+
+- **Baseline-comfort disparity hypotheses (estimand: arm A, untreated).** At
+  baseline — arm-A completers, measured *before* the module — students in each group
+  below report **lower in-class comfort** than their complement (self-censorship /
+  belonging priors; the analysis is §5.1b):
+  - **B-sex** — women report lower baseline in-class comfort than men;
+  - **B-URM** — URM students (Black + Hispanic + Native American) lower than non-URM;
+  - **B-intl** — international students lower than domestic;
+  - **B-firstgen** — first-generation students lower than continuing-generation.
+- **Covariate-adjusted module effect (ANCOVA), H1–H3.** The module effects H1–H3 are
+  re-estimated adjusting **additively** for sex, race, international status, and
+  first-generation status (§5.1a), reported **beside** the unadjusted estimate on the
+  **same** subsample — a precision/robustness companion to the primary, making the
+  **same** directional claim, not a replacement.
+
 ---
 
 ## 2. Design Plan
@@ -206,6 +235,18 @@ attrition (see §5.5). Evaluation items are embedded in the module
 and timed by arm. The optional Sway experience is offered at the end; students who
 accept complete it asynchronously and answer Sway's own post-survey, which carries
 our two engagement items verbatim.
+
+**Administrative demographics (conditional).** *Conditional on an IRB +
+data-steward-approved University Registrar pull*, the TMB completer dataset will be
+linked — by campus id / email, internally, before de-identification — to four
+administrative fields: **sex, race/ethnicity, citizenship (domestic/international),
+and first-generation status** (§4.4). This linkage is **internal** (no third party,
+no new data collection from students) and is used only for the conditional
+secondary-confirmatory and exploratory tiers (§5.1a, §5.1b, §5.7). The **primary
+analyses (H1–H5) do not use it**, so their registration and freeze are independent
+of whether or when the pull is released; field names are provisional until the file
+lands, and first-generation status may not be included (the analysis degrades
+gracefully to the fields that are).
 
 ### 3.3 Sample size
 
@@ -323,7 +364,8 @@ incoming class?" on a 5-point fully labeled scale (**Definitely no / Probably no
 universal post-completion block; reported **pooled across arms** for
 year-over-year trending, with the caveat that arm B answers it just after the
 evaluation items (a possible mild order effect). **Not** treated as NPS (see
-design notes).
+design notes). Conditional on the demographic release, it also feeds an
+**exploratory** satisfaction-by-group look (§5.7).
 
 **Optional free-text** ("What did you like about this module?" / "What could be
 changed to make it better?") — collected for qualitative program review, **not**
@@ -338,6 +380,33 @@ rather than one construct — and because Sway returns them as separate per-item
 pools with no individual linkage (§5.4), which precludes a per-respondent
 composite even if we wanted one. Expected peer agreement is a distinct construct
 on a different (0–100%) scale.
+
+### 4.4 Administrative covariates (conditional)
+
+*Conditional on the IRB + data-steward-approved Registrar pull (§3.2).* Four
+administrative variables, linked internally by campus id / email to TMB completers.
+They enter only the conditional tiers (§5.1a, §5.1b, §5.7); H1–H5 never use them.
+The **coding scheme below is registered now**; the exact raw-label → bucket
+assignment is confirmed mechanically against the RO file when it lands (so it is not
+a researcher degree of freedom). Missing values are handled **complete-case within
+each analysis**, with coverage reported.
+
+| Variable | Source (RA data dictionary, provisional) | Registered coding |
+|---|---|---|
+| **Sex** | Registrar sex | Binary female / male; other/unknown → missing. |
+| **Race/ethnicity** | Registrar race | **5-bucket** `race5` = {White, Asian, Black, Hispanic, Other/Multiple}; rare raw categories fold into **Other/Multiple** a priori. For the baseline disparity contrast (§5.1b) a separate **URM** flag = Black + Hispanic + **Native American** (derived from the *raw* race, so the race5 folding of Native American into Other/Multiple does not drop it). |
+| **Citizenship** | Registrar residency/visa | Binary **international vs. domestic**. |
+| **First-generation** | Sourced separately (may be absent) | Binary first-generation vs. continuing-generation; if unreleased, the field degrades to missing and its tiers are dropped. |
+
+**Category degrees of freedom are pinned:** the covariate set, the two race codings
+(5-bucket for the ANCOVA; URM-vs-non-URM for the baseline contrast), and
+missing-demographic handling are all fixed above. **No multi-way cells are formed** —
+because the `arm × group` moderation is dropped (§5.7), no demographic *combinations*
+are constructed in analysis and nothing is collapsed by combination size. The only
+disclosure control is a small-cell **suppression** rule applied to *published
+aggregate* demographic cells (defer to U-M/IRB's small-cell standard; we self-adopt
+**k = 10**, §6) — not a numeric inference floor; the additive ANCOVA never suppresses
+(its covariates borrow strength, so no crossed cell is separately estimated).
 
 ---
 
@@ -389,6 +458,48 @@ Both checks are computable for the Sway items from Sway's returned per-item pool
 (ranks and proportions need the distribution, not individual linkage). The
 percentage item (H1) is continuous, so the ordinal-scaling critique does not
 apply and it needs no rank-based robustness check.
+
+### 5.1a Secondary covariate-adjusted estimate (conditional confirmatory)
+
+*Run iff the Registrar demographics are released (§3.2, §4.4); otherwise reported as
+not conducted.* For each module hypothesis **H1–H3** we additionally estimate the
+module effect from an **additive covariate-adjusted model (ANCOVA)**:
+
+```
+outcome ~ arm + sex + race5 + intl + first_gen
+```
+
+fit by **OLS with HC-robust (HC1) standard errors**, complete-case over the four
+covariates and both arms. The coefficient on `arm` is the **adjusted module effect
+(B − A)**. It is reported **beside the unadjusted two-sample estimate (§5.1) computed
+on the same complete-case subsample**, so the comparison isolates the effect of
+adjustment from the effect of the subsample.
+
+**Additive by design (`+`, never `*`).** The model contains **main effects only** —
+no `arm × group` product terms. This is the entire content of the "no moderation"
+decision (§5.7): with no crossing, no demographic combination is separately
+estimated, so the ANCOVA is not destabilized by small cells (additive covariates
+borrow strength across the sample). It makes the **same directional claim** as the
+primary; it is a **precision/robustness** companion, **not a replacement**, and is
+reported **regardless of result**. On a ceiling-flagged engagement item the ANCOVA
+test is suppressed exactly as the primary test is (§5.3), keeping the two coherent.
+
+### 5.1b Baseline-comfort disparity contrasts (conditional confirmatory)
+
+*Run iff the Registrar demographics are released.* The four baseline hypotheses
+(**B-sex, B-URM, B-intl, B-firstgen**; §1.4) are each a **two-sample Welch contrast**
+of **in-class comfort at baseline** — restricted to **arm-A completers** (the
+untreated, pre-module estimand) — between the focal group and its complement,
+reporting group means, the mean difference (focal − reference), its 95% CI, and the
+p-value. Each is **directional** (focal group predicted lower) and **main-effect**
+(a single-axis group contrast, no arm interaction). These are **well-powered** at the
+arm-A completer N (single-axis MDEs ≈ 0.09 SD for sex to ≈ 0.14 SD for URM, against
+priored gaps of 0.2–0.4 SD) and carry **no family-wise correction** (§5.3),
+consistent with the primary. A group cell below the **k = 10** disclosure floor (§6)
+is suppressed to descriptive-only. In-class comfort is the *only* construct with a
+registered baseline-disparity **hypothesis**; the analogous baseline looks on the
+other two constructs are **exploratory** (§5.7), the asymmetry being that the
+in-class-comfort self-censorship prior is the one we hold a priori.
 
 ### 5.2 Transformations
 
@@ -608,15 +719,37 @@ including but not limited to: subgroup breakdowns, the qualitative coding of the
 free-text items, year-over-year satisfaction comparison, and any post-hoc test
 prompted by the data. Exploratory results carry no confirmatory claim.
 
-One planned exploratory line is a **gender subgroup look** — both moderation of
-the module effect (H1–H3 by gender) and gender differences in satisfaction — using
-a **coarse gender proxy inferred from first names** via a local dictionary
-(computed transiently when building the analysis dataset; the name is dropped, no
-external service or record linkage). The proxy is noisy and differentially less
-accurate for unisex and non-Western names, so it partly stands in for name/culture
-rather than gender; any signal is treated as suggestive only, with a properly
-measured administrative-records follow-up left to a future study. Because
-misclassification attenuates interaction estimates, a null here is not dispositive.
+**Conditional demographic exploratory looks (main-effect only).** *Run iff the
+Registrar demographics are released (§4.4); otherwise not conducted.* Two planned
+exploratory lines, both single-axis **main-effect group contrasts** (women / URM /
+international / first-generation vs. their complements), reported with coverage and
+the k = 10 small-cell suppression (§6):
+
+- **Differential satisfaction ("recommend") by group** — the group contrast on the
+  satisfaction item (both arms), a powered group-level difference with **no strong
+  prior**, so exploratory rather than confirmatory.
+- **Baseline differences on the other two constructs** — the same arm-A baseline
+  group contrasts as §5.1b, but on **expected peer agreement** and **out-of-class
+  seeking** (in-class comfort's baseline disparity is the *confirmatory* claim,
+  §5.1b; these two are its exploratory companions — powered, but not priored).
+
+**Moderation (`arm × group`) is deliberately omitted — a considered exclusion, not
+an oversight.** We register **no** differential-treatment-effect analysis. At a fixed
+enrollment N the interaction MDE (≈ 0.13 SD for a balanced split, rising to ≈ 0.19 SD
+on skewed axes like international status) is far larger than both the plausible
+differential (~0.05 SD) and the main-effect MDE (≈ 0.06 SD); additional cohorts
+cannot rescue it (N is ~fixed per year — even pooling 3–4 cohorts only reaches
+≈ 0.1 SD); and single-axis moderation is in any case blind to intersectional
+disparities, while the full crossing that could catch them explodes into
+hopeless cells. So moderation buys mostly over-interpretation risk; we accept that
+subtle / intersectional moderation is out of scope and say so. This asymmetry —
+differential **baselines** are powered and priored (→ confirmatory, §5.1b), while
+differential **deltas** are underpowered and unpriored (→ omitted) — is the
+organizing logic of the demographic layer.
+
+*(The former name-inferred gender proxy is **retired** entirely — prose, code, and
+the `gender-guesser` dependency — in favor of the administrative Registrar fields
+above; there is no longer any inferred-gender analysis in this pre-registration.)*
 
 ---
 
@@ -626,6 +759,20 @@ misclassification attenuates interaction estimates, a null here is not dispositi
   plausibly biased toward openness on exactly the measured constructs. Every
   Sway estimate is for the **Sway-completer population**, not the average TMB
   student — a generalizability limit, not an internal-validity one.
+- **Sway is excluded from the demographic layer.** The demographic tiers (§5.1a,
+  §5.1b, §5.7) apply to the in-app TMB data only; H4/H5 stay aggregate-only. Sway
+  returns **de-identified aggregate pools**, so there is no individual to link to a
+  Registrar record; doing so would require sharing student demographics with Sway or
+  breaking the de-identified-pool contract, and the Sway-completer N is too small for
+  credible subgroups regardless.
+- **Demographic linkage — privacy / IRB.** The Registrar linkage is **internal**
+  (U-M records joined to U-M module data by campus id/email), conditional on
+  data-steward + IRB release. Demographics are retained only in an
+  **access-controlled analysis dataset** (the retired proxy was computed transiently
+  then dropped; this replaces it with real administrative fields under access
+  control). Because the linkage is internal and adds no new data collection, it does
+  not change the study's generalizability — it is a data-governance matter, resolved
+  by the restricted-access posture below.
 - **Completer estimand (TMB).** Post-module outcomes exist only for finishers, so
   the TMB effect is estimated among the ~80% who **complete** the module (both
   arms restricted to completers; §5.5) — not an intent-to-treat effect over all
@@ -636,12 +783,40 @@ misclassification attenuates interaction estimates, a null here is not dispositi
   remain valid, middle-of-scale comparisons are treated cautiously.
 - **Reproducibility.** All confirmatory analyses are implemented in frozen code
   at [commit TBD], tested against simulated fixtures spanning null, realistic-
-  effect, ceiling, and boundary scenarios. Every reported
-  number traces to a documented query/computation.
+  effect, ceiling, boundary, injected-baseline-disparity, and no-demographic-release
+  scenarios. Every reported number traces to a documented query/computation.
 - **Materials.** The survey instrument (item wording and response formats) is
   reproduced in §4.2. The frozen confirmatory analysis code and its
   simulated-data fixtures are posted to this OSF project alongside the
   registration [commit TBD].
+
+### Data availability & de-identification
+
+The re-identification risk lives in the **published dataset**, not the analysis: a
+row-level file carrying the demographic joint (the crossing we deliberately dropped
+from *analysis*) would re-expose it as a disclosure surface, whose sparse corners
+(international × minority × first-gen) are single-digit at N ≈ 8,000. Registered
+posture — **one frozen codebase, published in full, run against two data
+situations**:
+
+1. **Open survey-response microdata** — arm, the three evaluation items,
+   satisfaction, completion — **with no demographic quasi-identifiers**. Inherently
+   low-risk and sufficient to **reproduce the primary ATE (H1–H5) exactly**.
+   (Confirm this open release is within the IRB protocol's scope before posting.)
+2. **Individual demographics and raw free-text are never released** in any form.
+3. The **real Registrar-linked demographic dataset is restricted-access only**.
+4. **Open synthetic demographic microdata + the frozen code** ship **regardless** of
+   whether the RO file arrives, so the demographic pipeline is runnable and
+   inspectable end-to-end; the synthetic data reproduce the *pipeline*, not the real
+   numbers (which need restricted access). If the RO file never arrives, the
+   demographic analyses are reported "not conducted," but the code is on the record.
+5. Aggregate demographic results in the paper are published under a **k = 10**
+   small-cell suppression standard — **self-adopted** (the IRB sets no numeric
+   threshold), non-binding given the coarse single-axis groups, but stated.
+
+So the open response microdata reproduces the primary **exactly**, while the open
+synthetic demographic microdata reproduces the demographic **pipeline**; the real
+demographic numbers are reproducible only via restricted access.
 
 ---
 
@@ -660,12 +835,23 @@ settled. Resolutions:
 - **Multiplicity** (former ⚠ REVIEW 7, §5.3) — resolved: H1–H5 registered as
   standalone directional claims with no family-wise correction, justified
   explicitly, plus a Holm-robustness note.
+- **Demographic layer** (§4.4, §5.1a, §5.1b, §5.7, §6) — resolved: the
+  name-inferred gender proxy is **retired**; a Registrar-demographic layer is added
+  as **conditional secondary-confirmatory + exploratory** tiers, all **main effects**
+  (no `arm × group` moderation), gated on an administrative if-then release rule. The
+  demographic tiers are **conditional and do not block the freeze**: the primary
+  H1–H5 make **zero demographic commitments**, so the registration freezes on the OSF
+  timeline regardless of the RO/IRB outcome; if the pull is never released the
+  demographic analyses are reported **not conducted**.
 
 **Remaining before posting (mechanical, not decisions):**
 1. Fill in the two `[commit TBD]` references once the analysis code is frozen.
 2. Add co-authors/roles in §1.2.
 3. Confirm the `modules/2026` slider matches the grayed-out-until-touched design
    asserted in §5.3, changing the instrument if not.
-4. **Freeze sweep** — strip the STATUS banner, internal cross-references
+4. Confirm the **open response-microdata release** (§6, no demographics) is within
+   the IRB protocol's scope; the demographic-layer field names / first-gen
+   availability are confirmed against the RO file when it lands (§4.4).
+5. **Freeze sweep** — strip the STATUS banner, internal cross-references
    (companion-doc links; the §2.4 code path / B1–B2 aside), and this summary
    before posting to OSF.

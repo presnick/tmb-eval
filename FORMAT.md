@@ -48,11 +48,18 @@ joining these rows to Sway's `completion_flags` on `user_ref`.
       "arm": "A",                            // "A" | "B"
       "started": true,
       "completed": true,
-      "gender_proxy": "F",                   // "F" | "M" | "unknown" — OPTIONAL, exploratory (§5.7)
+      "satisfaction": 5,                     // 1–5 "recommend" (§4.2) — OPTIONAL; null for a non-completer
       "responses": {
         "peer_agreement":        73,         // 0–100 integer, or null if unanswered
         "in_class_comfort":       4,         // 1–5 integer, or null
         "out_of_class_seeking":   5          // 1–5 integer, or null
+      },
+      "demographics": {                      // OPTIONAL, all-or-none (§4.4) — present iff registrar join applied
+        "sex": "female",                     // "female" | "male" | null
+        "race5": "White",                    // 5-bucket race | null
+        "urm": false,                        // Black+Hispanic+Native-American | null
+        "intl": false,                       // international | null
+        "first_gen": true                    // first-generation | null
       }
     }
     // one row per participant who at least started (has a progress record)
@@ -76,13 +83,23 @@ Field contract (guaranteed by `inapp_exporter`):
   `{1..5}` or `null`. `null` = unanswered (e.g. an arm-B non-completer never
   reached the post-survey). The exporter coerces the DB's stringified values via
   `Number()` and maps `null`/empty → `null` (no imputation).
-- **`gender_proxy`** *(optional)* ∈ `{"F","M","unknown"}` — the coarse
-  name-inferred proxy for the **exploratory** §5.7 gender-moderation look. The
-  exporter computes it transiently from `first_name` via an **offline** local
-  dictionary (`gender-guesser`; `female`/`mostly_female`→`F`,
-  `male`/`mostly_male`→`M`, `andy`/unclassified→`unknown`) and **drops the name** —
-  it is never emitted. Absent is treated as `unknown` downstream. Non-confirmatory;
-  noisy and differentially less accurate for unisex / non-Western names.
+- **`satisfaction`** *(optional)* — the universal post-completion "recommend" item
+  (§4.2), integer `1..5` or `null`. Present for completers of both arms (they all
+  reach `conclusion/post-survey/recommend`), `null` otherwise. Not one of the three
+  evaluation constructs; used only in the conditional exploratory
+  satisfaction-by-group look (§5.7).
+- **`demographics`** *(optional, all-or-none)* — administrative fields from an IRB +
+  data-steward-approved **Registrar** pull (§4.4), joined by the exporter on the raw
+  referral id **before** de-identification (the raw id is never emitted). When the
+  join was applied, **every** participant carries the dict (fields `null` for a
+  non-match / an unreleased field); when it was not, **no** participant carries it
+  and the demographic tiers no-op. Fields: `sex` ∈ `{"female","male"}`|null; `race5`
+  ∈ `{White, Asian, Black, Hispanic, Other/Multiple}`|null (rare raw categories fold
+  to `Other/Multiple` a priori); `urm` (Black + Hispanic + Native American, derived
+  from the **raw** race so the race5 folding doesn't lose it) / `intl` / `first_gen`
+  boolean|null. The retired name-inferred gender proxy is **gone**. The open
+  published microdata **omits** `demographics` (§6); the real linked dataset is
+  restricted-access.
 
 ### Anonymization — id ordering is removed
 

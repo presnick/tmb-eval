@@ -3,6 +3,7 @@
 # Batch 1 (comparisons) adds scipy for Welch t / Mann–Whitney U.
 numpy>=1.24.0
 scipy>=1.11.0
-# Exploratory gender-proxy analysis (§5.7): offline first-name -> gender dictionary
-# (bundled in the package; no network at runtime).
-gender-guesser>=0.4.0
+# Conditional demographic tier (§5.1a): the additive covariate-adjusted ATE (ANCOVA)
+# is fit with statsmodels OLS + HC-robust (HC1) SEs. The baseline / exploratory group
+# contrasts reuse scipy (Welch), so statsmodels is used only for the ANCOVA.
+statsmodels>=0.14.0

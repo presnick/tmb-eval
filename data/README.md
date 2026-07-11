@@ -11,8 +11,15 @@ Only **canonical, de-identified** files, matching the contracts in
 [`../FORMAT.md`](../FORMAT.md):
 
 - `inapp-eval-1` JSON — in-app rows keyed only by the salted `user_ref` hash.
+  **The openly-published response microdata omits the optional `demographics` block**
+  (pre-registration §6): it carries arm, the three items, satisfaction, and
+  completion only — enough to reproduce the primary ATE, with no demographic
+  quasi-identifiers.
 - `sway-return-1` JSON — Sway pools, already aggregated and unpaired per Sway's
   consent terms.
+- **Synthetic** demographic microdata (clearly labeled synthetic; `source:
+  "simulate"`) — ships so the demographic pipeline is runnable, and reproduces the
+  *pipeline*, not real numbers.
 
 To be committable, such a file must be named with the `*.canonical.json` suffix
 (e.g. `inapp-eval-1.canonical.json`), which the repo's `.gitignore` allow-lists.
@@ -23,6 +30,9 @@ To be committable, such a file must be named with the `*.canonical.json` suffix
 - A raw Sway export.
 - The hashing **salt** (it lives in the exporter/environment, never in this repo).
 - Anything mapping `user_ref` → a real person (uniqname, email, name, id).
+- **Real individual demographics** (the Registrar-linked `demographics` block, §4.4)
+  or **raw free-text** — these are **restricted-access only** and are **never**
+  released here (pre-registration §6). Only *synthetic* demographics may ship.
 
 ## How the guard works
 

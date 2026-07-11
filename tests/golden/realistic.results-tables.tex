@@ -26,15 +26,31 @@
 
 \begin{table}[htbp]
   \centering
-  \caption{Exploratory (non-confirmatory): gender-proxy moderation of the module effect. \textbf{SIMULATED DATA --- not real results.}}
-  \label{tab:tmb-gender}
-  \begin{tabular}{lrrrl}
+  \caption{Secondary confirmatory (conditional on registrar release): covariate-adjusted ATE (additive ANCOVA, HC-robust) with the unadjusted estimate on the same subsample. Additive by design --- no $\text{arm}\times\text{group}$ interaction. \textbf{SIMULATED DATA --- not real results.}}
+  \label{tab:tmb-ancova}
+  \begin{tabular}{llll}
     \toprule
-    Hypothesis & Effect (F) & Effect (M) & Interaction (F$-$M) & $p$ \\
+    Hypothesis & Adjusted ATE (95\% CI), $p$ & Unadjusted (same subsample), $p$ & Note \\
     \midrule
-    H1 & -8.895 & -7.766 & $-1.129$ & $0.7605$ \\
-    H2 & 0.184 & 0.393 & $-0.209$ & $0.2118$ \\
-    H3 & 0.399 & 0.293 & $0.106$ & $0.5222$ \\
+    H1 & $-7.95$ $[-11.55, -4.35]$, $<0.0001$ & $-8.01$ $[-11.62, -4.41]$, $<0.0001$ &  \\
+    H2 & $0.230$ $[0.055, 0.405]$, $0.0102$ & $0.235$ $[0.064, 0.405]$, $0.0072$ &  \\
+    H3 & $0.364$ $[0.203, 0.524]$, $<0.0001$ & $0.374$ $[0.211, 0.537]$, $<0.0001$ &  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Conditional demographic group differences (focal $-$ reference): baseline in-class comfort (arm A, confirmatory) and satisfaction (exploratory). Main effects only; $k=10$ small-cell suppression. \textbf{SIMULATED DATA --- not real results.}}
+  \label{tab:tmb-demographic}
+  \begin{tabular}{llll}
+    \toprule
+    Contrast & Baseline comfort diff, $p$ & Satisfaction diff, $p$ & Note \\
+    \midrule
+    Women vs men & $-0.135$, $0.2436$ & $0.064$, $0.4237$ &  \\
+    URM vs non-URM & $0.076$, $0.6187$ & $0.019$, $0.8620$ &  \\
+    International vs domestic & $-0.124$, $0.4470$ & $-0.013$, $0.9230$ &  \\
+    First-gen vs continuing & $0.173$, $0.2486$ & $0.088$, $0.4465$ &  \\
     \bottomrule
   \end{tabular}
 \end{table}

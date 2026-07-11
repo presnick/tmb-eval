@@ -10,7 +10,7 @@ from canonical import ValidationError
 SALT = "test-salt"
 
 
-def _raw(ref, group, *, started=True, completed=True, peer="50", inc="4", ooc="3"):
+def _raw(ref, group, *, started=True, completed=True, peer="50", inc="4", ooc="3", recommend="5"):
     return {
         "user_ref_raw": ref,
         "assignment_group": group,
@@ -19,12 +19,13 @@ def _raw(ref, group, *, started=True, completed=True, peer="50", inc="4", ooc="3
         "peer_agreement_raw": peer,
         "in_class_comfort_raw": inc,
         "out_of_class_seeking_raw": ooc,
+        "recommend_raw": recommend,
     }
 
 
-def _export(rows):
+def _export(rows, **kw):
     return inapp_exporter.export_inapp(
-        rows, salt=SALT, cohort="2026", generated_at="2026-09-15T12:00:00Z"
+        rows, salt=SALT, cohort="2026", generated_at="2026-09-15T12:00:00Z", **kw
     )
 
 
@@ -95,25 +96,52 @@ def test_output_ordered_by_user_ref_not_input_order():
     assert refs != input_refs
 
 
-@pytest.mark.parametrize("name, expected", [
-    ("Emily", "F"), ("Michael", "M"), ("Priya", "F"), ("Mateo", "M"),
-    ("Xin", "unknown"), ("Kwame", "unknown"), (None, "unknown"), ("", "unknown"),
-])
-def test_classify_gender(name, expected):
-    assert inapp_exporter.classify_gender(name) == expected
-
-
-def test_gender_proxy_emitted_and_name_dropped():
-    rows = [_raw("u1", "A"), _raw("u2", "B1")]
-    rows[0]["first_name_raw"] = "Emily"
-    rows[1]["first_name_raw"] = "Michael"
-    obj = _export(rows)
+def test_satisfaction_coerced_and_null_preserved():
+    obj = _export([_raw("u1", "A", recommend="4"), _raw("u2", "B1", recommend=None)])
     by_arm = {p["arm"]: p for p in obj["participants"]}
-    assert by_arm["A"]["gender_proxy"] == "F"
-    assert by_arm["B"]["gender_proxy"] == "M"
-    # The name itself is never emitted.
+    assert by_arm["A"]["satisfaction"] == 4
+    assert by_arm["B"]["satisfaction"] is None
+
+
+def test_no_registrar_means_no_demographics():
+    # Default (no registrar arg) → the demographic tiers no-op.
+    obj = _export([_raw("u1", "A"), _raw("u2", "B1")])
     for p in obj["participants"]:
-        assert "first_name_raw" not in p and "first_name" not in p
+        assert "demographics" not in p
+    assert canonical.has_demographics(obj) is False
+
+
+def test_registrar_join_codes_demographics_and_drops_raw_id():
+    registrar = {
+        "u1": {"sex": "female", "race": "Black or African American", "intl": False, "first_gen": True},
+        # u2 has no registrar match → an all-null demographics dict.
+    }
+    obj = _export([_raw("u1", "A"), _raw("u2", "B1")], registrar=registrar)
+    assert canonical.has_demographics(obj)
+    by_ref = {p["user_ref"]: p for p in obj["participants"]}
+    matched = by_ref[inapp_exporter.hash_user_ref("u1", SALT)]["demographics"]
+    assert matched == {"sex": "female", "race5": "Black", "urm": True, "intl": False, "first_gen": True}
+    unmatched = by_ref[inapp_exporter.hash_user_ref("u2", SALT)]["demographics"]
+    assert unmatched == {"sex": None, "race5": None, "urm": None, "intl": None, "first_gen": None}
+    # The raw referral id (the join key) is never emitted.
+    for p in obj["participants"]:
+        assert "user_ref_raw" not in p
+
+
+def test_registrar_join_is_all_or_none_and_validates():
+    # Every participant gets a demographics dict, so the all-or-none validator passes.
+    registrar = {"u1": {"sex": "male", "race": "White", "intl": False, "first_gen": False}}
+    obj = _export([_raw("u1", "A"), _raw("u2", "B1")], registrar=registrar)
+    canonical.validate_inapp(obj)
+    assert all("demographics" in p for p in obj["participants"])
+
+
+def test_registrar_unknown_sex_degrades_to_null():
+    registrar = {"u1": {"sex": "nonbinary", "race": "Asian", "intl": True, "first_gen": True}}
+    obj = _export([_raw("u1", "A")], registrar=registrar)
+    demo = obj["participants"][0]["demographics"]
+    assert demo["sex"] is None          # not in SEX_VALUES → null
+    assert demo["race5"] == "Asian" and demo["intl"] is True
 
 
 def test_arm_parity_not_recoverable_from_order():

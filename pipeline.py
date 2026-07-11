@@ -68,6 +68,10 @@ def analyze(inapp: dict[str, Any], sway_obj: dict[str, Any]) -> dict[str, Any]:
     sway_results = sway.run_sway(inapp, sway_obj)
     _attach_mde(sway_results)
     sway_integrity = sway.pool_integrity_check(inapp, sway_obj)
+    # Conditional demographic tiers (§4.4–§5.7): secondary-confirmatory (ANCOVA +
+    # baseline hypotheses) and exploratory group-difference looks. Both no-op when
+    # the registrar demographics were not released — the primary above is unaffected.
+    demographic_confirmatory = comparisons.run_demographic_confirmatory(inapp, tmb)
     exploratory_result = exploratory.run(inapp)
 
     return {
@@ -81,5 +85,6 @@ def analyze(inapp: dict[str, Any], sway_obj: dict[str, Any]) -> dict[str, Any]:
         "tmb": tmb,
         "sway": sway_results,
         "sway_integrity": sway_integrity,
+        "demographics": demographic_confirmatory,
         "exploratory": exploratory_result,
     }

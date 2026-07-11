@@ -25,6 +25,7 @@ import numpy as np
 
 import canonical
 import decision_rule
+import demographics
 import stats_primitives as sp
 
 # Hypothesis registry for the TMB contrasts.
@@ -36,6 +37,11 @@ TMB_HYPOTHESES = (
     {"id": "h3-seeking", "hypothesis": "H3", "item": "out_of_class_seeking",
      "scale": "likert", "predicted_direction": "increase"},
 )
+
+# In-class comfort is the registered baseline-hypothesis item (§5): the confirmatory
+# directional claim that women / URM / international / first-gen students start with
+# lower baseline comfort (estimand: arm A completers).
+BASELINE_ITEM = "in_class_comfort"
 
 
 # ---------------------------------------------------------------------------
@@ -190,3 +196,46 @@ def run_tmb(inapp: dict[str, Any]) -> dict[str, dict[str, Any]]:
             continue
         results[spec["id"]] = compare_engagement_tmb(inapp, spec)
     return results
+
+
+# ---------------------------------------------------------------------------
+# Conditional secondary-confirmatory demographic tier (§5.1a + baseline hypotheses)
+# ---------------------------------------------------------------------------
+
+def run_demographic_confirmatory(
+    inapp: dict[str, Any], tmb_results: dict[str, dict[str, Any]]
+) -> dict[str, Any] | None:
+    """Secondary-confirmatory demographic analyses, run **iff** the registrar
+    demographics were released (else None; the primary is unaffected). All are
+    **main effects** — no `arm × group` interaction anywhere:
+
+    - **§5.1a covariate-adjusted ATE** for H1–H3: the additive ANCOVA
+      `outcome ~ arm + sex + race5 + intl + first_gen` (OLS, HC1 SEs), reported with
+      the unadjusted estimate on the same subsample. Suppressed on a ceiling-flagged
+      engagement item, exactly as the primary test is (§5.3), so the two stay coherent.
+    - **Baseline hypotheses**: women / URM / international / first-gen start with
+      lower baseline in-class comfort (arm A completers), each a directional
+      group-difference contrast.
+    """
+    if not canonical.has_demographics(inapp):
+        return None
+    parts = inapp["participants"]
+
+    ancova: dict[str, Any] = {}
+    for spec in TMB_HYPOTHESES:
+        hid = spec["id"]
+        if tmb_results[hid]["flag"] == decision_rule.CEILING:
+            ancova[hid] = {"conducted": False, "reason": "ceiling", "item": spec["item"]}
+            continue
+        res = demographics.additive_ancova(parts, spec["item"])
+        ancova[hid] = (
+            {"conducted": True, "hypothesis": spec["hypothesis"], **res} if res
+            else {"conducted": False, "reason": "insufficient complete-case data",
+                  "item": spec["item"]}
+        )
+
+    baseline = {
+        g["id"]: demographics.group_difference(parts, g, BASELINE_ITEM, arm="A", predicted="lower")
+        for g in demographics.GROUPS
+    }
+    return {"ancova": ancova, "baseline_item": BASELINE_ITEM, "baseline": baseline}

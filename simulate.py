@@ -18,6 +18,16 @@ Scenarios (plan §"Simulated-data scenarios"):
   sway_pooling_diverge     Post-Sway A and B pools diverge -> check trips, arm-B-only fallback.
   differential_attrition   Arm-A starters complete at a materially lower rate.
   boundary                 Engagement baseline top-box near 0.60; a cluster of exact-0% H1.
+  baseline_gap             Realistic + an injected female-lower in-class-comfort baseline
+                           (exercises the confirmatory arm-A baseline group contrast).
+  no_demographics          Realistic, but NO registrar join -> demographic tiers no-op
+                           (exercises the "not conducted" path; primary runs unchanged).
+
+Demographics (§4.4) + satisfaction (§4.2): every scenario except `no_demographics`
+emits a canonical `demographics` dict per participant (realistic marginals, drawn
+from a separate RNG stream so the primary draws stay byte-identical) and a
+`satisfaction` value for completers. `no_demographics` omits both the join and the
+key, so the demographic pipeline reports "not conducted."
 """
 
 from __future__ import annotations
@@ -40,11 +50,27 @@ DEFAULT_GENERATED_AT = "2026-09-15T12:00:00Z"
 SIM_SALT = "sim-salt-2026"
 DEFAULT_N = 600
 
-# Exploratory gender proxy (§5.7). Simulated independently of arm and response
-# (no gender-differential effect), so the moderation interaction is ~null on the
-# named scenarios; a targeted unit test covers the interaction-present case.
-SIM_UNKNOWN_GENDER_RATE = 0.08
-SIM_FEMALE_SHARE = 0.5
+# Administrative demographic marginals (§4.4), drawn independently of arm/response
+# from a SEPARATE RNG stream so they never perturb the primary draws. Each list is
+# (value, probability); `None` is a missing value (a non-match / unreleased field),
+# exercising complete-case handling + coverage reporting. Race uses RAW registrar
+# labels so `canonical.code_race` (raw → race5 + urm) is exercised on the sim path.
+SIM_SEX = [("female", 0.49), ("male", 0.49), (None, 0.02)]
+SIM_RACE_RAW = [
+    ("White", 0.52),
+    ("Asian", 0.18),
+    ("Hispanic or Latino", 0.08),
+    ("Black or African American", 0.05),
+    ("American Indian or Alaska Native", 0.01),
+    ("Native Hawaiian or Other Pacific Islander", 0.01),
+    ("Two or More Races", 0.10),
+    (None, 0.05),
+]
+SIM_INTL = [(True, 0.08), (False, 0.90), (None, 0.02)]
+SIM_FIRSTGEN = [(True, 0.15), (False, 0.80), (None, 0.05)]
+# Satisfaction ("recommend", §4.2): completers answer high-ish on the 1-5 scale.
+SIM_SATISFACTION_MEAN = 4.0
+SIM_SATISFACTION_SD = 0.9
 
 
 # ---------------------------------------------------------------------------
@@ -72,6 +98,25 @@ def sample_peer(rng: np.random.Generator, mean: float, sd: float, zero_rate: flo
     if rng.random() < zero_rate:
         return 0
     return int(np.clip(round(rng.normal(mean, sd)), canonical.PEER_MIN, canonical.PEER_MAX))
+
+
+def _draw(rng: np.random.Generator, options: list[tuple[Any, float]]) -> Any:
+    """Draw one categorical value from a list of (value, probability) pairs."""
+    idx = int(rng.choice(len(options), p=[pr for _, pr in options]))
+    return options[idx][0]
+
+
+def _draw_demographics(rng: np.random.Generator) -> dict[str, Any]:
+    """One canonical `demographics` dict with realistic marginals (§4.4). Race is
+    drawn as a RAW registrar label then coded → race5 + urm via `canonical.code_race`."""
+    race5, urm = canonical.code_race(_draw(rng, SIM_RACE_RAW))
+    return {
+        "sex": _draw(rng, SIM_SEX),
+        "race5": race5,
+        "urm": urm,
+        "intl": _draw(rng, SIM_INTL),
+        "first_gen": _draw(rng, SIM_FIRSTGEN),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +172,11 @@ class ScenarioParams:
     out_of_class: LikertItem
     post_sway: SwayPost
     n_A_ratio: float = 0.5                    # share of starters in arm A (1:1 default)
+    with_demographics: bool = True            # emit the registrar-demographic join
+    satisfaction_mean: float = SIM_SATISFACTION_MEAN
+    # Latent shift applied to female in-class-comfort in BOTH arms → a recoverable
+    # arm-A baseline gap that leaves the (both-arm-shifted) TMB effect unchanged.
+    female_baseline_shift: float = 0.0
 
     def likert(self, item: str) -> LikertItem:
         return self.in_class if item == "in_class_comfort" else self.out_of_class
@@ -213,6 +263,30 @@ def _scenarios() -> dict[str, ScenarioParams]:
             out_of_class=LikertItem(mean_A=5.0, mean_B=5.05, sd=0.8),
             post_sway=SwayPost(in_class_A=3.5, in_class_B=3.5, out_A=4.7, out_B=4.7, sd=0.8),
         ),
+        "baseline_gap": ScenarioParams(
+            # Realistic effect + an injected female-lower in-class-comfort baseline,
+            # large N so the confirmatory arm-A sex contrast is cleanly recovered.
+            n=2000,
+            completion_rate={"A": 0.80, "B": 0.80},
+            sway_completion_rate=0.5,
+            peer=PeerItem(mean_A=52.0, mean_B=45.0),
+            in_class=base_engagement(0.2),
+            out_of_class=base_engagement(0.2),
+            post_sway=SwayPost(in_class_A=3.7, in_class_B=3.7, out_A=3.7, out_B=3.7),
+            female_baseline_shift=-0.5,
+        ),
+        "no_demographics": ScenarioParams(
+            # Realistic, but no registrar join: the demographic tiers report
+            # "not conducted" and the primary pipeline runs unchanged.
+            n=DEFAULT_N,
+            completion_rate={"A": 0.80, "B": 0.80},
+            sway_completion_rate=0.5,
+            peer=PeerItem(mean_A=52.0, mean_B=45.0),
+            in_class=base_engagement(0.2),
+            out_of_class=base_engagement(0.2),
+            post_sway=SwayPost(in_class_A=3.7, in_class_B=3.7, out_A=3.7, out_B=3.7),
+            with_demographics=False,
+        ),
     }
 
 
@@ -231,7 +305,8 @@ class _Participant:
     started: bool
     completed: bool
     responses: dict[str, Any]
-    gender_proxy: str = field(default="unknown")
+    satisfaction: int | None = field(default=None)
+    demographics: dict[str, Any] | None = field(default=None)
     sway_completed: bool = field(default=False)
 
 
@@ -247,10 +322,10 @@ def simulate(
         raise ValueError(f"unknown scenario {scenario!r}; choose from {SCENARIO_NAMES}")
     p = _scenarios()[scenario]
     rng = np.random.default_rng(seed)
-    # Gender proxy is drawn from a SEPARATE stream so it doesn't perturb the main
-    # draws (completion, responses, Sway) — keeps those byte-identical regardless of
-    # the exploratory field, and gender stays independent of arm/response.
-    grng = np.random.default_rng(seed + 1_000_003)
+    # Demographics + satisfaction are drawn from a SEPARATE stream so they never
+    # perturb the main draws (completion, responses, Sway) — keeping the primary
+    # results byte-identical regardless of the conditional demographic layer.
+    drng = np.random.default_rng(seed + 1_000_003)
 
     participants: list[_Participant] = []
     for i in range(p.n):
@@ -259,10 +334,18 @@ def simulate(
         ref_raw = f"sim-{i:05d}"
         completed = bool(rng.random() < p.completion_rate[arm])
 
+        # Demographics (own stream), independent of arm/response; absent when the
+        # scenario carries no registrar join.
+        demographics = _draw_demographics(drng) if p.with_demographics else None
+        sex = demographics["sex"] if demographics else None
+
         # Arm A answers the pre-survey (present for any starter); arm B answers the
         # post-survey (present only if completed). Absent -> None (no imputation).
         has_response = (arm == "A") or completed
         if has_response:
+            in_class_mean = p.in_class.mean_A if arm == "A" else p.in_class.mean_B
+            if sex == "female":
+                in_class_mean += p.female_baseline_shift    # 0.0 except baseline_gap
             responses = {
                 canonical.PEER_ITEM: sample_peer(
                     rng,
@@ -270,7 +353,7 @@ def simulate(
                     p.peer.sd,
                     p.peer.zero_rate_A if arm == "A" else p.peer.zero_rate_B,
                 ),
-                "in_class_comfort": sample_likert(rng, p.in_class.probs(arm)),
+                "in_class_comfort": sample_likert(rng, bell(in_class_mean, p.in_class.sd)),
                 "out_of_class_seeking": sample_likert(rng, p.out_of_class.probs(arm)),
             }
         else:
@@ -279,11 +362,11 @@ def simulate(
         # Sway is offered at module completion, so only completers are referred.
         sway_completed = completed and bool(rng.random() < p.sway_completion_rate)
 
-        # Gender proxy, independent of arm/response (no gender-differential effect).
-        if grng.random() < SIM_UNKNOWN_GENDER_RATE:
-            gender = "unknown"
-        else:
-            gender = "F" if grng.random() < SIM_FEMALE_SHARE else "M"
+        # Satisfaction ("recommend"): only completers reach the post-completion item.
+        satisfaction = (
+            sample_likert(drng, bell(p.satisfaction_mean, SIM_SATISFACTION_SD))
+            if completed else None
+        )
 
         participants.append(
             _Participant(
@@ -293,7 +376,8 @@ def simulate(
                 started=True,
                 completed=completed,
                 responses=responses,
-                gender_proxy=gender,
+                satisfaction=satisfaction,
+                demographics=demographics,
                 sway_completed=sway_completed,
             )
         )
@@ -305,8 +389,10 @@ def simulate(
                 "arm": pt.arm,
                 "started": pt.started,
                 "completed": pt.completed,
-                "gender_proxy": pt.gender_proxy,
+                "satisfaction": pt.satisfaction,
                 "responses": pt.responses,
+                # Demographics all-or-none: present iff the scenario joined them.
+                **({"demographics": pt.demographics} if pt.demographics is not None else {}),
             }
             for pt in participants
         ],

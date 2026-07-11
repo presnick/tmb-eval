@@ -241,6 +241,7 @@ def render_markdown(results: dict[str, Any], *, audit: bool = True) -> str:
         lines = lines[:-1] + _render_sway_extra(r, a) + [""]
 
     lines += _render_gating(results, a)
+    lines += _render_demographic_confirmatory(results, a)
     lines += _render_exploratory(results, a)
 
     if audit:
@@ -268,42 +269,179 @@ def _sim_banner(is_sim: bool) -> list[str]:
     ]
 
 
+# Item → (display label, difference decimals) for demographic group-difference tables.
+_ITEM_LABEL = {
+    "peer_agreement": ("expected peer agreement (0–100%)", 2),
+    "in_class_comfort": ("in-class comfort (1–5)", 3),
+    "out_of_class_seeking": ("out-of-class seeking (1–5)", 3),
+    "satisfaction": ("satisfaction / recommend (1–5)", 3),
+}
+
+# Absence-of-demographics note reused by both conditional tiers.
+_NO_DEMO_NOTE = (
+    "no registrar demographic data released — the demographic tiers are **not "
+    "conducted** (the primary H1–H5 analyses above are unaffected). The former "
+    "name-inferred gender proxy has been retired."
+)
+
+# The registered rationale for dropping `arm × group` moderation, stated so the
+# omission reads as a considered exclusion, not an oversight (§5.7 / Non-Goals).
+_MODERATION_OMISSION_NOTE = (
+    "*`arm × group` moderation (differential treatment effects) is **deliberately "
+    "omitted** as underpowered: at a fixed enrollment N the interaction MDE (≈ 0.13 "
+    "SD balanced, up to ≈ 0.19 SD on skewed axes) dwarfs the plausible differential "
+    "(~0.05 SD) and the main-effect MDE (≈ 0.06 SD), additional cohorts cannot "
+    "rescue it (N is ~fixed per year), and single-axis moderation is blind to "
+    "intersectional effects while the full crossing explodes into hopeless cells. "
+    "Every demographic look here is therefore a **main effect** (§5.7).*"
+)
+
+
+def _gd_diff_cell(gd: dict[str, Any], nd: int) -> str:
+    """The difference cell for a group-difference row: suppressed marker, or the
+    focal − reference difference with its 95% CI and p."""
+    if gd["suppressed"]:
+        return f"— suppressed ({gd['suppressed_reason']})"
+    w = gd["welch"]
+    return f"{_f(gd['diff'], nd)} {_ci(w['ci_low'], w['ci_high'], nd)}, p={_pval(w['p'])}"
+
+
+def _group_diff_table(gd_by_id: dict[str, Any], item: str) -> list[str]:
+    """A booktabs-free Markdown table over the four registered group contrasts for
+    one item. `gd_by_id` maps group id → `demographics.group_difference` result."""
+    _, nd = _ITEM_LABEL[item]
+    rows = [
+        "| contrast | n (focal / ref) | mean (focal / ref) | difference focal − ref (95% CI), p |",
+        "|---|---:|---|---|",
+    ]
+    for gid in ("sex", "urm", "intl", "firstgen"):
+        gd = gd_by_id[gid]
+        mean_cell = f"{_f(gd['mean_focal'], nd)} / {_f(gd['mean_reference'], nd)}"
+        rows.append(
+            f"| {gd['label']} | {gd['n_focal']} / {gd['n_reference']} | "
+            f"{mean_cell} | {_gd_diff_cell(gd, nd)} |"
+        )
+    return rows
+
+
+def _render_demographic_confirmatory(results: dict[str, Any], audit: _Audit) -> list[str]:
+    """Conditional secondary-confirmatory tier: the additive ANCOVA (§5.1a) and the
+    baseline group-difference hypotheses (§5). Renders a 'not conducted' note when
+    the registrar demographics were not released."""
+    demo = results.get("demographics")
+    out = ["## Secondary confirmatory — demographic (conditional on registrar release)", ""]
+    if not demo:
+        return out + [f"*{_NO_DEMO_NOTE[0].upper() + _NO_DEMO_NOTE[1:]}*", ""]
+
+    # §5.1a — additive covariate-adjusted ATE, with the unadjusted-on-subsample companion.
+    ma = audit.mark("Additive ANCOVA (outcome ~ arm + sex + race5 + intl + first_gen; "
+                    "OLS, HC1 robust SEs); arm coefficient = adjusted ATE (B − A), beside "
+                    "the unadjusted Welch on the same complete-case subsample; "
+                    "demographics.additive_ancova. Secondary confirmatory, conditional (§5.1a).")
+    out += [
+        "### §5.1a — Covariate-adjusted ATE (additive ANCOVA) + unadjusted companion", "",
+        "*Additive model `outcome ~ arm + sex + race5 + intl + first_gen` (OLS, "
+        "HC-robust SEs); the arm coefficient is the adjusted module effect (B − A), "
+        "reported beside the unadjusted two-sample estimate on the **same** "
+        "complete-case subsample. **Additive by design** — main effects only, no "
+        "`arm × group` interaction. Same directional claim as the primary; "
+        f"precision/robustness, not a replacement, reported regardless of result. {ma}*", "",
+        "| hypothesis | n (A / B) | adjusted ATE (95% CI), p | unadjusted, same subsample (95% CI), p |",
+        "|---|---:|---|---|",
+    ]
+    for hid, hyp, item in (("h1-agreement", "H1", "peer_agreement"),
+                           ("h2-comfort", "H2", "in_class_comfort"),
+                           ("h3-seeking", "H3", "out_of_class_seeking")):
+        a = demo["ancova"][hid]
+        label, nd = _ITEM_LABEL[item]
+        if not a.get("conducted"):
+            reason = ("ceiling — test suppressed in the primary (§5.3)"
+                      if a.get("reason") == "ceiling" else f"not conducted ({a.get('reason')})")
+            out.append(f"| {hyp} {label} | — | {reason} | — |")
+            continue
+        adj, un = a["adjusted"], a["unadjusted_subsample"]
+        out.append(
+            f"| {hyp} {label} | {a['n_A']} / {a['n_B']} | "
+            f"{_f(adj['coef'], nd)} {_ci(adj['ci_low'], adj['ci_high'], nd)}, p={_pval(adj['p'])} | "
+            f"{_f(un['mean_diff'], nd)} {_ci(un['ci_low'], un['ci_high'], nd)}, p={_pval(un['p'])} |"
+        )
+    out.append("")
+
+    # Baseline hypotheses (§5) — in-class comfort at baseline (arm A completers).
+    mb = audit.mark("Baseline group-difference contrasts on in-class comfort among arm-A "
+                    "completers (estimand: untreated baseline); focal − reference Welch "
+                    "mean difference; demographics.group_difference. Secondary confirmatory, "
+                    "conditional; k=10 small-cell suppression (§5 / §6).")
+    label, _ = _ITEM_LABEL[demo["baseline_item"]]
+    out += [
+        f"### Baseline hypotheses — {label} at baseline (arm A completers)", "",
+        "*Directional main-effect claim (conditional): women / URM / international / "
+        "first-generation students start with **lower** baseline in-class comfort "
+        "(estimand: arm A, untreated). Difference is focal − reference; a group cell "
+        f"below k=10 is suppressed. {mb}*", "",
+    ]
+    out += _group_diff_table(demo["baseline"], demo["baseline_item"])
+    out.append("")
+    return out
+
+
 def _render_exploratory(results: dict[str, Any], audit: _Audit) -> list[str]:
     expl = results.get("exploratory")
-    if not expl:
-        return []
+    out = ["## Exploratory (non-confirmatory)", ""]
+    if not expl or not expl.get("available"):
+        return out + [
+            f"*Exploratory demographic looks: {_NO_DEMO_NOTE}*", "",
+            _MODERATION_OMISSION_NOTE, "",
+        ]
+
     cov = expl["coverage"]
-    mc = audit.mark("Gender-proxy coverage among completers; exploratory._coverage. "
-                    "Coarse name-inferred proxy (§5.7), no confirmatory claim.")
-    mm = audit.mark("Gender moderation: arm A→B Welch effect within each proxy stratum "
-                    "and the difference-in-differences (F−M) interaction; exploratory._moderation.")
-    out = [
-        "## Exploratory (non-confirmatory)", "",
-        "### Gender-proxy moderation of the TMB effect (H1–H3)", "",
-        "*Coarse name-inferred gender proxy (§5.7): noisy, and differentially less "
-        "accurate for unisex / non-Western names, so it partly stands in for "
-        "name/culture. Suggestive only — **no confirmatory claim** — and because "
-        "misclassification attenuates the interaction, a null here is not dispositive.*",
+    mc = audit.mark("Per-field demographic coverage among completers (complete-case "
+                    "denominators) + k-anon-suppressed race5 breakdown; demographics.coverage. "
+                    "Conditional, non-confirmatory (§5.7).")
+    fields = cov["fields"]
+    race_bits = ", ".join(
+        f"{r} {c if c is not None else '<10 (suppressed)'}" for r, c in cov["race5_counts"].items()
+    )
+    out += [
+        "*Conditional on the registrar demographic release; **main-effect group "
+        "contrasts only**, no confirmatory claim. The name-inferred gender proxy has "
+        "been retired.*", "",
+        "### Demographic coverage (completers)", "",
+        f"- Among **{cov['n_completers']}** completers: sex "
+        f"{_pct(fields['sex']['coverage_rate'])}, race {_pct(fields['race5']['coverage_rate'])}, "
+        f"international {_pct(fields['intl']['coverage_rate'])}, first-gen "
+        f"{_pct(fields['first_gen']['coverage_rate'])} coverage. {mc}",
+        f"- race5 (completers): {race_bits}.",
         "",
-        f"- Proxy coverage: **{_pct(cov['classified_rate'])} classified** "
-        f"(F={cov['counts']['F']}, M={cov['counts']['M']}), "
-        f"unknown {_pct(cov['unknown_rate'])} of {cov['n_completers']} completers. {mc}",
-        "",
-        f"Effect is the arm A→B mean difference (post − pre) within each stratum; the "
-        f"interaction is their difference (F − M) with a 95% CI and two-sided p. {mm}",
-        "",
-        "| hypothesis | effect (F) | effect (M) | interaction F−M (95% CI), p |",
-        "|---|---|---|---|",
     ]
-    for spec in ("h1-agreement", "h2-comfort", "h3-seeking"):
-        r = expl["by_hypothesis"][spec]
-        f, m, it = r["strata"]["F"], r["strata"]["M"], r["interaction"]
-        f_cell = f"{_f(f['effect'])} (n={f['n_pre']}/{f['n_post']})" if f else "—"
-        m_cell = f"{_f(m['effect'])} (n={m['n_pre']}/{m['n_post']})" if m else "—"
-        it_cell = (f"{_f(it['diff_in_diff'])} {_ci(it['ci_low'], it['ci_high'])}, p={_pval(it['p'])}"
-                   if it else "— (a stratum too small)")
-        out.append(f"| {r['hypothesis']} {r['item'].replace('_', ' ')} | {f_cell} | {m_cell} | {it_cell} |")
+
+    # Satisfaction ("recommend") by group — both arms.
+    ms = audit.mark("Differential satisfaction ('recommend') by demographic group "
+                    "(both arms); focal − reference Welch mean difference; "
+                    "demographics.group_difference. Exploratory, non-confirmatory (§5.7).")
+    out += [
+        f"### Satisfaction (\"recommend\") by group {ms}", "",
+        "*Powered group-level difference, no strong prior; non-confirmatory.*", "",
+    ]
+    out += _group_diff_table(expl["satisfaction_by_group"], "satisfaction")
     out.append("")
+
+    # Baseline (arm A) on the other two constructs.
+    mo = audit.mark("Baseline (arm-A completer) group differences on the two "
+                    "non-confirmatory constructs (expected peer agreement, out-of-class "
+                    "seeking); demographics.group_difference. Exploratory (§5.7).")
+    out += [
+        f"### Baseline differences — other constructs (arm A completers) {mo}", "",
+        "*The in-class-comfort baseline is the confirmatory claim (above); these two "
+        "constructs are its exploratory companions.*", "",
+    ]
+    for item in ("peer_agreement", "out_of_class_seeking"):
+        label, _ = _ITEM_LABEL[item]
+        out += [f"**{label}**", ""]
+        out += _group_diff_table(expl["baseline_other"][item], item)
+        out.append("")
+
+    out += [_MODERATION_OMISSION_NOTE, ""]
     return out
 
 

@@ -39,6 +39,9 @@ _HYP = {
     "h5-seeking-sway": "Hfive",
 }
 
+# Demographic group id -> pure-letter macro infix (§4.4 single-axis contrasts).
+_GRP = {"sex": "Sex", "urm": "Urm", "intl": "Intl", "firstgen": "Firstgen"}
+
 
 # ---------------------------------------------------------------------------
 # Formatters (LaTeX-safe strings)
@@ -144,15 +147,46 @@ def build_macros(results: dict[str, Any]) -> _Macros:
     m.add("Gating", "SwayIntegrityOK", _boolstr(results["sway_integrity"]["ok"]),
           "true if the Sway completion ⇔ pool-inclusion check passed")
 
-    # Exploratory (non-confirmatory) — gender moderation.
-    expl = results["exploratory"]
-    m.add("Exploratory", "GenderCoverage", _pct(expl["coverage"]["classified_rate"]),
-          "Gender-proxy classified rate among completers (%)")
+    # Conditional demographic tiers (§5.1a ANCOVA + baseline + exploratory). The
+    # macro SET is identical whether or not demographics were released — absent →
+    # PLACEHOLDER — so a manuscript \input always resolves.
+    demo = results.get("demographics")
+    expl = results.get("exploratory") or {}
+    m.add("Demographic", "DemographicsAvailable", _boolstr(bool(demo)),
+          "true iff the registrar demographic tiers were conducted")
+
+    # §5.1a additive ANCOVA — adjusted arm effect (B − A) + unadjusted-on-subsample.
     for gid, rid in (("H1", "h1-agreement"), ("H2", "h2-comfort"), ("H3", "h3-seeking")):
-        it = expl["by_hypothesis"][rid]["interaction"]
-        m.add("Exploratory", f"{_HYP[rid]}GxDiff", _num(it["diff_in_diff"]) if it else PLACEHOLDER,
-              f"{gid} gender interaction (F − M) difference-in-differences")
-        m.add("Exploratory", f"{_HYP[rid]}GxP", _pval(it["p"]) if it else PLACEHOLDER, f"{gid} gender interaction p")
+        inf = _HYP[rid]
+        a = demo["ancova"].get(rid) if demo else None
+        ok = bool(a and a.get("conducted"))
+        adj = a["adjusted"] if ok else None
+        un = a["unadjusted_subsample"] if ok else None
+        m.add("Demographic", f"{inf}AdjDiff", _num(adj["coef"]) if adj else PLACEHOLDER,
+              f"{gid} adjusted ATE (ANCOVA arm coef); -- if not conducted")
+        m.add("Demographic", f"{inf}AdjCIlow", _num(adj["ci_low"]) if adj else PLACEHOLDER, f"{gid} adjusted ATE 95% CI lower")
+        m.add("Demographic", f"{inf}AdjCIhigh", _num(adj["ci_high"]) if adj else PLACEHOLDER, f"{gid} adjusted ATE 95% CI upper")
+        m.add("Demographic", f"{inf}AdjP", _pval(adj["p"]) if adj else PLACEHOLDER, f"{gid} adjusted ATE p")
+        m.add("Demographic", f"{inf}UnadjSubDiff", _num(un["mean_diff"]) if un else PLACEHOLDER,
+              f"{gid} unadjusted diff on the same subsample")
+        m.add("Demographic", f"{inf}UnadjSubP", _pval(un["p"]) if un else PLACEHOLDER, f"{gid} unadjusted p on the same subsample")
+
+    # Confirmatory baseline (in-class comfort, arm A) + exploratory satisfaction, by group.
+    base = demo["baseline"] if demo else {}
+    satis = expl.get("satisfaction_by_group", {}) if expl.get("available") else {}
+    for gid_key, infix in _GRP.items():
+        b = base.get(gid_key)
+        b_ok = bool(b and not b["suppressed"])
+        m.add("Demographic", f"Baseline{infix}Diff", _num(b["diff"]) if b_ok else PLACEHOLDER,
+              f"baseline in-class comfort diff (focal − ref), {gid_key}; -- if suppressed / not conducted")
+        m.add("Demographic", f"Baseline{infix}P", _pval(b["welch"]["p"]) if b_ok else PLACEHOLDER,
+              f"baseline in-class comfort p, {gid_key}")
+        s = satis.get(gid_key)
+        s_ok = bool(s and not s["suppressed"])
+        m.add("Demographic", f"Satis{infix}Diff", _num(s["diff"]) if s_ok else PLACEHOLDER,
+              f"satisfaction diff (focal − ref), {gid_key}; -- if suppressed / not conducted")
+        m.add("Demographic", f"Satis{infix}P", _pval(s["welch"]["p"]) if s_ok else PLACEHOLDER,
+              f"satisfaction p, {gid_key}")
     return m
 
 
@@ -212,8 +246,11 @@ def _sim_caption(results: dict[str, Any]) -> str:
 
 
 def render_tables(results: dict[str, Any]) -> str:
-    """Two `booktabs` tables: the H1–H5 confirmatory results and the exploratory
-    gender moderation. Numbers are literal so the tables `\\input` standalone."""
+    """Three `booktabs` tables: the H1–H5 confirmatory results, the §5.1a
+    covariate-adjusted ATE (additive ANCOVA), and the conditional demographic
+    group differences (baseline in-class comfort + satisfaction). Numbers are
+    literal so the tables `\\input` standalone; conditional cells render `--` when
+    the registrar demographics were not released."""
     def cell_num(x, nd=3):
         return _num(x, nd)
 
@@ -253,26 +290,64 @@ def render_tables(results: dict[str, Any]) -> str:
         lines.append(f"    {hyp} & {item} & {eff} & {ci} & {p} & {note} \\\\")
     lines += ["    \\bottomrule", "  \\end{tabular}", "\\end{table}", ""]
 
-    # Exploratory gender-moderation table.
+    demo = results.get("demographics")
+
+    # §5.1a covariate-adjusted ATE (additive ANCOVA) + unadjusted-on-subsample.
     lines += [
         "\\begin{table}[htbp]",
         "  \\centering",
-        f"  \\caption{{Exploratory (non-confirmatory): gender-proxy moderation of the module "
-        f"effect.{_sim_caption(results)}}}",
-        "  \\label{tab:tmb-gender}",
-        "  \\begin{tabular}{lrrrl}",
+        f"  \\caption{{Secondary confirmatory (conditional on registrar release): covariate-adjusted "
+        f"ATE (additive ANCOVA, HC-robust) with the unadjusted estimate on the same subsample. "
+        f"Additive by design --- no $\\text{{arm}}\\times\\text{{group}}$ interaction.{_sim_caption(results)}}}",
+        "  \\label{tab:tmb-ancova}",
+        "  \\begin{tabular}{llll}",
         "    \\toprule",
-        "    Hypothesis & Effect (F) & Effect (M) & Interaction (F$-$M) & $p$ \\\\",
+        "    Hypothesis & Adjusted ATE (95\\% CI), $p$ & Unadjusted (same subsample), $p$ & Note \\\\",
         "    \\midrule",
     ]
-    for rid, hyp in (("h1-agreement", "H1"), ("h2-comfort", "H2"), ("h3-seeking", "H3")):
-        r = results["exploratory"]["by_hypothesis"][rid]
-        f, mm, it = r["strata"]["F"], r["strata"]["M"], r["interaction"]
-        fc = cell_num(f["effect"]) if f else PLACEHOLDER
-        mc = cell_num(mm["effect"]) if mm else PLACEHOLDER
-        ic = f"${cell_num(it['diff_in_diff'])}$" if it else PLACEHOLDER
-        pc = f"${_pval(it['p'])}$" if it else PLACEHOLDER
-        lines.append(f"    {hyp} & {fc} & {mc} & {ic} & {pc} \\\\")
+    for rid, hyp, item_nd in (("h1-agreement", "H1", 2), ("h2-comfort", "H2", 3), ("h3-seeking", "H3", 3)):
+        a = demo["ancova"].get(rid) if demo else None
+        if a and a.get("conducted"):
+            adj, un = a["adjusted"], a["unadjusted_subsample"]
+            adj_c = f"${cell_num(adj['coef'], item_nd)}$ $[{cell_num(adj['ci_low'], item_nd)}, {cell_num(adj['ci_high'], item_nd)}]$, ${_pval(adj['p'])}$"
+            un_c = f"${cell_num(un['mean_diff'], item_nd)}$ $[{cell_num(un['ci_low'], item_nd)}, {cell_num(un['ci_high'], item_nd)}]$, ${_pval(un['p'])}$"
+            note = ""
+        else:
+            adj_c = un_c = PLACEHOLDER
+            note = "not conducted" if not demo else (a.get("reason") if a else "not conducted")
+        lines.append(f"    {hyp} & {adj_c} & {un_c} & {note} \\\\")
+    lines += ["    \\bottomrule", "  \\end{tabular}", "\\end{table}", ""]
+
+    # Conditional demographic group differences: baseline in-class comfort (arm A,
+    # confirmatory) and satisfaction (exploratory), focal $-$ reference per group.
+    base = demo["baseline"] if demo else {}
+    satis = (results.get("exploratory") or {}).get("satisfaction_by_group", {}) \
+        if (results.get("exploratory") or {}).get("available") else {}
+    lines += [
+        "\\begin{table}[htbp]",
+        "  \\centering",
+        f"  \\caption{{Conditional demographic group differences (focal $-$ reference): baseline "
+        f"in-class comfort (arm A, confirmatory) and satisfaction (exploratory). Main effects "
+        f"only; $k=10$ small-cell suppression.{_sim_caption(results)}}}",
+        "  \\label{tab:tmb-demographic}",
+        "  \\begin{tabular}{llll}",
+        "    \\toprule",
+        "    Contrast & Baseline comfort diff, $p$ & Satisfaction diff, $p$ & Note \\\\",
+        "    \\midrule",
+    ]
+    _labels = {"sex": "Women vs men", "urm": "URM vs non-URM",
+               "intl": "International vs domestic", "firstgen": "First-gen vs continuing"}
+    for gid_key, label in _labels.items():
+        b = base.get(gid_key)
+        s = satis.get(gid_key)
+        b_c = (f"${cell_num(b['diff'])}$, ${_pval(b['welch']['p'])}$"
+               if (b and not b["suppressed"]) else PLACEHOLDER)
+        s_c = (f"${cell_num(s['diff'])}$, ${_pval(s['welch']['p'])}$"
+               if (s and not s["suppressed"]) else PLACEHOLDER)
+        note = "" if demo else "not conducted"
+        if demo and b and b["suppressed"]:
+            note = "suppressed ($<k$)"
+        lines.append(f"    {label} & {b_c} & {s_c} & {note} \\\\")
     lines += ["    \\bottomrule", "  \\end{tabular}", "\\end{table}"]
     return "\n".join(lines) + "\n"
 

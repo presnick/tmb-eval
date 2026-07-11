@@ -79,10 +79,38 @@ The macro *set* is identical across runs; inapplicable values render `--`.
 | `\tmbHthreeLeeLow` | `--` | H3 Lee-bounds lower (-- unless attrition tripped) |
 | `\tmbHthreeLeeHigh` | `--` | H3 Lee-bounds upper (-- unless attrition tripped) |
 | `\tmbSwayIntegrityOK` | `true` | true if the Sway completion ⇔ pool-inclusion check passed |
-| `\tmbGenderCoverage` | `91.6` | Gender-proxy classified rate among completers (%) |
-| `\tmbHoneGxDiff` | `-1.129` | H1 gender interaction (F − M) difference-in-differences |
-| `\tmbHoneGxP` | `0.7605` | H1 gender interaction p |
-| `\tmbHtwoGxDiff` | `-0.209` | H2 gender interaction (F − M) difference-in-differences |
-| `\tmbHtwoGxP` | `0.2118` | H2 gender interaction p |
-| `\tmbHthreeGxDiff` | `0.106` | H3 gender interaction (F − M) difference-in-differences |
-| `\tmbHthreeGxP` | `0.5222` | H3 gender interaction p |
+| `\tmbDemographicsAvailable` | `true` | true iff the registrar demographic tiers were conducted |
+| `\tmbHoneAdjDiff` | `-7.953` | H1 adjusted ATE (ANCOVA arm coef); -- if not conducted |
+| `\tmbHoneAdjCIlow` | `-11.553` | H1 adjusted ATE 95% CI lower |
+| `\tmbHoneAdjCIhigh` | `-4.352` | H1 adjusted ATE 95% CI upper |
+| `\tmbHoneAdjP` | `<0.0001` | H1 adjusted ATE p |
+| `\tmbHoneUnadjSubDiff` | `-8.012` | H1 unadjusted diff on the same subsample |
+| `\tmbHoneUnadjSubP` | `<0.0001` | H1 unadjusted p on the same subsample |
+| `\tmbHtwoAdjDiff` | `0.230` | H2 adjusted ATE (ANCOVA arm coef); -- if not conducted |
+| `\tmbHtwoAdjCIlow` | `0.055` | H2 adjusted ATE 95% CI lower |
+| `\tmbHtwoAdjCIhigh` | `0.405` | H2 adjusted ATE 95% CI upper |
+| `\tmbHtwoAdjP` | `0.0102` | H2 adjusted ATE p |
+| `\tmbHtwoUnadjSubDiff` | `0.235` | H2 unadjusted diff on the same subsample |
+| `\tmbHtwoUnadjSubP` | `0.0072` | H2 unadjusted p on the same subsample |
+| `\tmbHthreeAdjDiff` | `0.364` | H3 adjusted ATE (ANCOVA arm coef); -- if not conducted |
+| `\tmbHthreeAdjCIlow` | `0.203` | H3 adjusted ATE 95% CI lower |
+| `\tmbHthreeAdjCIhigh` | `0.524` | H3 adjusted ATE 95% CI upper |
+| `\tmbHthreeAdjP` | `<0.0001` | H3 adjusted ATE p |
+| `\tmbHthreeUnadjSubDiff` | `0.374` | H3 unadjusted diff on the same subsample |
+| `\tmbHthreeUnadjSubP` | `<0.0001` | H3 unadjusted p on the same subsample |
+| `\tmbBaselineSexDiff` | `-0.135` | baseline in-class comfort diff (focal − ref), sex; -- if suppressed / not conducted |
+| `\tmbBaselineSexP` | `0.2436` | baseline in-class comfort p, sex |
+| `\tmbSatisSexDiff` | `0.064` | satisfaction diff (focal − ref), sex; -- if suppressed / not conducted |
+| `\tmbSatisSexP` | `0.4237` | satisfaction p, sex |
+| `\tmbBaselineUrmDiff` | `0.076` | baseline in-class comfort diff (focal − ref), urm; -- if suppressed / not conducted |
+| `\tmbBaselineUrmP` | `0.6187` | baseline in-class comfort p, urm |
+| `\tmbSatisUrmDiff` | `0.019` | satisfaction diff (focal − ref), urm; -- if suppressed / not conducted |
+| `\tmbSatisUrmP` | `0.8620` | satisfaction p, urm |
+| `\tmbBaselineIntlDiff` | `-0.124` | baseline in-class comfort diff (focal − ref), intl; -- if suppressed / not conducted |
+| `\tmbBaselineIntlP` | `0.4470` | baseline in-class comfort p, intl |
+| `\tmbSatisIntlDiff` | `-0.013` | satisfaction diff (focal − ref), intl; -- if suppressed / not conducted |
+| `\tmbSatisIntlP` | `0.9230` | satisfaction p, intl |
+| `\tmbBaselineFirstgenDiff` | `0.173` | baseline in-class comfort diff (focal − ref), firstgen; -- if suppressed / not conducted |
+| `\tmbBaselineFirstgenP` | `0.2486` | baseline in-class comfort p, firstgen |
+| `\tmbSatisFirstgenDiff` | `0.088` | satisfaction diff (focal − ref), firstgen; -- if suppressed / not conducted |
+| `\tmbSatisFirstgenP` | `0.4465` | satisfaction p, firstgen |

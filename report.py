@@ -445,6 +445,13 @@ def _render_exploratory(results: dict[str, Any], audit: _Audit) -> list[str]:
     return out
 
 
+_ATTRITION_STATUS_LABEL = {
+    "attrition_bounded": "TRIPPED (arm A lower → Lee bounds)",
+    "monotonicity_violated": "TRIPPED (arm B lower → monotonicity violated)",
+    "clean": "not tripped",
+}
+
+
 def _render_gating(results: dict[str, Any], audit: _Audit) -> list[str]:
     ch = results["attrition"]["check"]
     mc = audit.mark("Completion rate among starters, per arm; attrition.completion_by_arm; "
@@ -456,11 +463,20 @@ def _render_gating(results: dict[str, Any], audit: _Audit) -> list[str]:
         f"- Arm A: {_pct(ch['rates']['A'])} ({ch['by_arm']['A']['n_completers']}/{ch['by_arm']['A']['n_starters']}); "
         f"Arm B: {_pct(ch['rates']['B'])} ({ch['by_arm']['B']['n_completers']}/{ch['by_arm']['B']['n_starters']}); "
         f"difference (A−B) {_f(ch['diff_A_minus_B'])} {mc}",
-        f"- Materially-lower trigger ({_pct(ch['threshold'])} abs): "
-        f"**{'TRIPPED' if ch['triggered'] else 'not tripped'}**.",
+        f"- Material-gap trigger ({_pct(ch['threshold'])} abs): "
+        f"**{_ATTRITION_STATUS_LABEL.get(ch['status'], ch['status'])}**.",
         "",
     ]
     bounds = results["attrition"]["lee_bounds"]
+    if ch["monotonicity_violated"]:
+        out += [
+            "⚠ **Monotonicity violated** — arm B completes materially below arm A, the "
+            "reverse of the registered direction. Lee bounds are **not** applied (they are "
+            "valid only under the registered monotonicity). The affected TMB contrasts "
+            "(H1–H3) are flagged **not cleanly identified**; their point estimates are "
+            "caveated pending investigation for a data/pipeline error.",
+            "",
+        ]
     if ch["triggered"] and bounds:
         mb = audit.mark("Lee (2009) trimming bounds on the affected TMB contrasts, "
                         "trimming the over-selected arm; attrition.lee_bounds.")

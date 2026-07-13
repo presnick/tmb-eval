@@ -85,7 +85,11 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 ### Completion-by-arm (gates the completers-only exclusion)
 
 - Arm A: 78.7% (236/300); Arm B: 81.0% (243/300); difference (A−B) -0.023 [a15]
-- Materially-lower trigger (5.0% abs): **not tripped**.
+- Material-gap trigger (5.0% abs): **not tripped**.
+
+### In-app item integrity (forced-response completeness)
+
+- ✓ No item-level missingness among completers (as expected — items are forced-response). [a16]
 
 ### Sway arm-invariance / pooling (gates H4–H5)
 
@@ -94,13 +98,17 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 
 ### Sway pool integrity (completion ⇔ pool-inclusion contract)
 
-- ✓ Consistent: per arm the completer count matches each item's pool n (within 1.0% tolerance). [a16]
+- ✓ Consistent: per arm the completer count matches each item's pool n (within 1.0% tolerance). [a17]
+
+### Sway-baseline integrity (arm-B in-app join)
+
+- ✓ No item-level missingness among the 124 baseline completers (forced-response). [a18]
 
 ## Secondary confirmatory — demographic (conditional on registrar release)
 
 ### §5.1a — Covariate-adjusted ATE (additive ANCOVA) + unadjusted companion
 
-*Additive model `outcome ~ arm + sex + race5 + intl + first_gen` (OLS, HC-robust SEs); the arm coefficient is the adjusted module effect (B − A), reported beside the unadjusted two-sample estimate on the **same** complete-case subsample. **Additive by design** — main effects only, no `arm × group` interaction. Same directional claim as the primary; precision/robustness, not a replacement, reported regardless of result. [a17]*
+*Additive model `outcome ~ arm + sex + race5 + intl + first_gen` (OLS, HC-robust SEs); the arm coefficient is the adjusted module effect (B − A), reported beside the unadjusted two-sample estimate on the **same** complete-case subsample. **Additive by design** — main effects only, no `arm × group` interaction. Same directional claim as the primary; precision/robustness, not a replacement, reported regardless of result. [a19]*
 
 | hypothesis | n (A / B) | adjusted ATE (95% CI), p | unadjusted, same subsample (95% CI), p |
 |---|---:|---|---|
@@ -110,7 +118,7 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 
 ### Baseline hypotheses — in-class comfort (1–5) at baseline (arm A completers)
 
-*Directional main-effect claim (conditional): women / URM / international / first-generation students start with **lower** baseline in-class comfort (estimand: arm A, untreated). Difference is focal − reference; a group cell below k=10 is suppressed. [a18]*
+*Directional main-effect claim (conditional): women / URM / international / first-generation students start with **lower** baseline in-class comfort (estimand: arm A, untreated). Difference is focal − reference; a group cell below k=10 is suppressed. [a20]*
 
 | contrast | n (focal / ref) | mean (focal / ref) | difference focal − ref (95% CI), p |
 |---|---:|---|---|
@@ -125,10 +133,10 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 
 ### Demographic coverage (completers)
 
-- Among **479** completers: sex 98.3%, race 95.4%, international 97.5%, first-gen 94.8% coverage. [a19]
+- Among **479** completers: sex 98.3%, race 95.4%, international 97.5%, first-gen 94.8% coverage. [a21]
 - race5 (completers): Asian 76, Black 23, Hispanic 33, Other/Multiple 57, White 268.
 
-### Satisfaction ("recommend") by group [a20]
+### Satisfaction ("recommend") by group [a22]
 
 *Powered group-level difference, no strong prior; non-confirmatory.*
 
@@ -139,7 +147,7 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 | international vs domestic | 35 / 432 | 3.857 / 3.873 | -0.016 [-0.303, 0.272], p=0.9136 |
 | first-gen vs continuing | 74 / 380 | 3.851 / 3.866 | -0.014 [-0.195, 0.166], p=0.8746 |
 
-### Baseline differences — other constructs (arm A completers) [a21]
+### Baseline differences — other constructs (arm A completers) [a23]
 
 *The in-class-comfort baseline is the confirmatory claim (above); these two constructs are its exploratory companions.*
 
@@ -182,12 +190,14 @@ Each headline figure above cites a tag resolving here to its computation and dat
 - **[a13]** Arm-invariance check (Welch on the two post-Sway pools) + pooling gate; sway.arm_invariance_check; data sway-return-1 pools (via sway_adapter).
 - **[a14]** Realized MDE (Cohen's d) for the two-sample comparison at α=0.05 two-sided, 80% power; pipeline.realized_mde.
 - **[a15]** Completion rate among starters, per arm; attrition.completion_by_arm; data queries.sql:starter_counts.
-- **[a16]** Sway completion ⇔ pool-inclusion check: per-arm completer count vs pool n (each item) + cross-item equality; sway.pool_integrity_check.
-- **[a17]** Additive ANCOVA (outcome ~ arm + sex + race5 + intl + first_gen; OLS, HC1 robust SEs); arm coefficient = adjusted ATE (B − A), beside the unadjusted Welch on the same complete-case subsample; demographics.additive_ancova. Secondary confirmatory, conditional (§5.1a).
-- **[a18]** Baseline group-difference contrasts on in-class comfort among arm-A completers (estimand: untreated baseline); focal − reference Welch mean difference; demographics.group_difference. Secondary confirmatory, conditional; k=10 small-cell suppression (§5 / §6).
-- **[a19]** Per-field demographic coverage among completers (complete-case denominators) + k-anon-suppressed race5 breakdown; demographics.coverage. Conditional, non-confirmatory (§5.7).
-- **[a20]** Differential satisfaction ('recommend') by demographic group (both arms); focal − reference Welch mean difference; demographics.group_difference. Exploratory, non-confirmatory (§5.7).
-- **[a21]** Baseline (arm-A completer) group differences on the two non-confirmatory constructs (expected peer agreement, out-of-class seeking); demographics.group_difference. Exploratory (§5.7).
+- **[a16]** In-app completer vs non-null count, per arm × item; forced-response means 0 expected; pipeline.inapp_integrity_check.
+- **[a17]** Sway completion ⇔ pool-inclusion check: per-arm completer count vs pool n (each item) + cross-item equality; sway.pool_integrity_check.
+- **[a18]** Sway-baseline (arm-B ∩ Sway-completer) non-null vs eligible count, per item; sway.sway_baseline_integrity.
+- **[a19]** Additive ANCOVA (outcome ~ arm + sex + race5 + intl + first_gen; OLS, HC1 robust SEs); arm coefficient = adjusted ATE (B − A), beside the unadjusted Welch on the same complete-case subsample; demographics.additive_ancova. Secondary confirmatory, conditional (§5.1a).
+- **[a20]** Baseline group-difference contrasts on in-class comfort among arm-A completers (estimand: untreated baseline); focal − reference Welch mean difference; demographics.group_difference. Secondary confirmatory, conditional; k=10 small-cell suppression (§5 / §6).
+- **[a21]** Per-field demographic coverage among completers (complete-case denominators) + k-anon-suppressed race5 breakdown; demographics.coverage. Conditional, non-confirmatory (§5.7).
+- **[a22]** Differential satisfaction ('recommend') by demographic group (both arms); focal − reference Welch mean difference; demographics.group_difference. Exploratory, non-confirmatory (§5.7).
+- **[a23]** Baseline (arm-A completer) group differences on the two non-confirmatory constructs (expected peer agreement, out-of-class seeking); demographics.group_difference. Exploratory (§5.7).
 
 ---
 

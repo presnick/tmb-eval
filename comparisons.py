@@ -51,9 +51,13 @@ BASELINE_ITEM = "in_class_comfort"
 def completer_values(inapp: dict[str, Any], arm: str, item: str) -> list[int]:
     """Non-null responses for `item` among completers in `arm`.
 
-    Completers-only is the pre-registered restriction (§5.5); in-app items are
-    forced-response so completers have no item-level missingness, but we filter
-    None defensively (e.g. simulated arm-B non-completers).
+    Completers-only is the pre-registered restriction (§5.5); the analysis is
+    **complete-case** (§5.6). In-app items are forced-response, so among completers a
+    None is structurally impossible — any occurrence is a bug (wrong extraction key /
+    join drop / persistence failure), not benign nonresponse, and
+    `pipeline.inapp_integrity_check` reports it prominently. Here we drop the None so
+    complete-case is exact; the drop is not "defensive" — the integrity check, not a
+    silent filter, is what makes a defect visible.
     """
     return [
         p["responses"][item]

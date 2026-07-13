@@ -94,6 +94,31 @@ def test_baseline_is_arm_b_sway_completers_only():
     assert sway.sway_baseline_values(inapp, sw, "in_class_comfort") == [4]
 
 
+def test_sway_baseline_integrity_ok_when_no_missing():
+    inapp = {"participants": [
+        {"user_ref": "r1", "arm": "B", "completed": True,
+         "responses": {"in_class_comfort": 4, "out_of_class_seeking": 3, "peer_agreement": None}},
+    ]}
+    sw = _sway_obj(_counts_from_mean(True), _counts_from_mean(True),
+                   flags=[{"user_ref": "r1", "completed": True}])
+    r = sway.sway_baseline_integrity(inapp, sw)
+    assert r["ok"] is True
+    assert r["n_eligible"] == 1
+
+
+def test_sway_baseline_integrity_flags_missing_item():
+    # FB-4 sibling: a NULL among arm-B Sway-completers is structurally impossible.
+    inapp = {"participants": [
+        {"user_ref": "r1", "arm": "B", "completed": True,
+         "responses": {"in_class_comfort": None, "out_of_class_seeking": 3, "peer_agreement": None}},
+    ]}
+    sw = _sway_obj(_counts_from_mean(True), _counts_from_mean(True),
+                   flags=[{"user_ref": "r1", "completed": True}])
+    r = sway.sway_baseline_integrity(inapp, sw)
+    assert r["ok"] is False
+    assert any("in_class_comfort" in m for m in r["shortfalls"])
+
+
 # --- H4/H5 on fixtures ----------------------------------------------------
 
 def test_pooling_scenarios_flip_decision():

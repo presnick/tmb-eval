@@ -1,11 +1,22 @@
 -- 2026 evaluation — raw-response extraction feeding `inapp_exporter`.
 --
--- This is the ONLY SQL the analysis touches. It returns one row per participant who
--- at least started the module (has a `progress` row), in the raw-row shape
--- `inapp_exporter.export_inapp` consumes; the exporter then maps B1->B, drops B2,
--- coerces the stringified answers, hashes the referral id into `user_ref`, and
--- emits sorted by that hash (never DB/id order). No arm mapping, coercion, or
--- de-identification happens here — the exporter owns all of it.
+-- This is the ONLY SQL the analysis touches. It returns one row per **invited**
+-- participant who at least started the module (has a `progress` row), in the raw-row
+-- shape `inapp_exporter.export_inapp` consumes; the exporter then maps B1->B, drops
+-- B2, coerces the stringified answers, normalizes + hashes the referral **email**
+-- into `user_ref`, and emits sorted by that hash (never DB/id order). No arm mapping,
+-- coercion, or de-identification happens here — the exporter owns all of it.
+--
+-- INVITEE RESTRICTION (FB-1): both queries `JOIN invitees i ON i.uniqname = u.uniqname`
+-- (mirrors services/answerCounts.ts), so the analyzed population is exactly the invited
+-- roster. Access is NOT roster-gated, so walk-in non-roster SSO completers otherwise
+-- leak in; restricting here keeps the analyzed set uniformly counter-assigned (§2.4)
+-- and correctly scopes §5.5's "completion among starters" to invited starters.
+--
+-- JOIN KEY (FB-7): `user_ref_raw` is the referral **email** — for invitees
+-- email = uniqname@umich.edu deterministically. Sway returns completion data keyed by
+-- the same raw email (whole file encrypted in transit); the exporter/adapter normalize
+-- (trim+lowercase) and salted-hash it identically, so the two artifacts join by hash.
 --
 -- DEFERRED: per the plan, real-data wire-up runs after the cohort. This query is
 -- written and frozen now against the known schema, but is not executed against real
@@ -24,44 +35,44 @@
 -- Administrative demographics (§4.4) are NOT in this DB. They arrive as a separate
 -- IRB + data-steward-approved Registrar pull, keyed by campus id/email, and are
 -- passed to `inapp_exporter.export_inapp(..., registrar=…)` which joins them on the
--- raw referral id before de-identification. Conditional on that release; absent, the
+-- raw referral email before de-identification. Conditional on that release; absent, the
 -- demographic tiers no-op and this query is unchanged.
 --
--- H1 KEY DEPENDENCY: the H1 item key is `peer-agreement` and its value is a
--- stringified 0-100 number ONLY AFTER the sibling plan
--- plans/2026-07-03-awareness-to-percentage-item.md lands (it renames
--- `awareness` -> `peer-agreement` and switches storage from 1-5 Likert to 0-100).
--- Until then the item is `awareness` (1-5). This query targets the post-rename
--- state; confirm before running on real data (tracked in PRE-REG-UPDATES.md #6).
+-- H1 KEY: the H1 item key is `peer-agreement` and its value is a stringified 0-100
+-- number. This is the shipped state (the sibling plan
+-- plans/2026-07-03-awareness-to-percentage-item.md landed — renamed `awareness` ->
+-- `peer-agreement`, switched storage from 1-5 Likert to 0-100; PRE-REG-UPDATES #6).
 
 -- ============================================================================
 -- inapp_export : the raw rows for inapp_exporter.export_inapp
 -- ============================================================================
--- A participant is in exactly one arm, so each item's value lives under exactly
--- one of the two paths; COALESCE picks whichever arm's key is present.
+-- A participant is in exactly one arm (A or B1 here), so each item's value lives under
+-- exactly one path. We select the arm-appropriate key by CASE on assignment_group
+-- (deterministic — unlike COALESCE, a stray off-arm key can never win).
 SELECT
-  COALESCE(u.uniqname, u.email)                              AS user_ref_raw,
+  u.email                                                    AS user_ref_raw,   -- referral email (FB-7)
   u.assignment_group                                         AS assignment_group,
   TRUE                                                       AS started,        -- has a progress row
   (p.completed_at IS NOT NULL)                               AS completed,
-  COALESCE(
-    p.answers ->> 'introduction/pre-survey/peer-agreement',
-    p.answers ->> 'conclusion/post-survey/peer-agreement'
-  )                                                          AS peer_agreement_raw,
-  COALESCE(
-    p.answers ->> 'introduction/pre-survey/in-class',
-    p.answers ->> 'conclusion/post-survey/in-class'
-  )                                                          AS in_class_comfort_raw,
-  COALESCE(
-    p.answers ->> 'introduction/pre-survey/out-of-class',
-    p.answers ->> 'conclusion/post-survey/out-of-class'
-  )                                                          AS out_of_class_seeking_raw,
+  CASE u.assignment_group
+    WHEN 'A' THEN p.answers ->> 'introduction/pre-survey/peer-agreement'
+    ELSE          p.answers ->> 'conclusion/post-survey/peer-agreement'
+  END                                                        AS peer_agreement_raw,
+  CASE u.assignment_group
+    WHEN 'A' THEN p.answers ->> 'introduction/pre-survey/in-class'
+    ELSE          p.answers ->> 'conclusion/post-survey/in-class'
+  END                                                        AS in_class_comfort_raw,
+  CASE u.assignment_group
+    WHEN 'A' THEN p.answers ->> 'introduction/pre-survey/out-of-class'
+    ELSE          p.answers ->> 'conclusion/post-survey/out-of-class'
+  END                                                        AS out_of_class_seeking_raw,
   p.answers ->> 'conclusion/post-survey/recommend'           AS recommend_raw    -- satisfaction 1-5, universal (both arms), §4.2
 FROM users u
 JOIN progress p ON p.user_id = u.id
+JOIN invitees i ON i.uniqname = u.uniqname   -- invited roster only (FB-1)
 WHERE u.assignment_group IN ('A', 'B1')   -- B2 is unassigned legacy (§2.4)
-  AND u.is_admin    = FALSE               -- exclude staff
-  AND u.is_developer = FALSE;             -- exclude test/dev accounts
+  AND u.is_admin     IS NOT TRUE          -- exclude staff (NULL-safe)
+  AND u.is_developer IS NOT TRUE;         -- exclude test/dev accounts (NULL-safe)
 
 -- ============================================================================
 -- starter_counts : QA aggregate for the completion-by-arm check
@@ -75,8 +86,9 @@ SELECT
   COUNT(*) FILTER (WHERE p.completed_at IS NOT NULL) AS n_completers
 FROM users u
 JOIN progress p ON p.user_id = u.id
+JOIN invitees i ON i.uniqname = u.uniqname   -- invited roster only (FB-1)
 WHERE u.assignment_group IN ('A', 'B1')
-  AND u.is_admin     = FALSE
-  AND u.is_developer = FALSE
+  AND u.is_admin     IS NOT TRUE
+  AND u.is_developer IS NOT TRUE
 GROUP BY 1
 ORDER BY 1;

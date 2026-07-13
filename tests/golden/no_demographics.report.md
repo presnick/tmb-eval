@@ -84,7 +84,11 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 ### Completion-by-arm (gates the completers-only exclusion)
 
 - Arm A: 78.7% (236/300); Arm B: 76.3% (229/300); difference (A−B) 0.023 [a19]
-- Materially-lower trigger (5.0% abs): **not tripped**.
+- Material-gap trigger (5.0% abs): **not tripped**.
+
+### In-app item integrity (forced-response completeness)
+
+- ✓ No item-level missingness among completers (as expected — items are forced-response). [a20]
 
 ### Sway arm-invariance / pooling (gates H4–H5)
 
@@ -93,7 +97,11 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 
 ### Sway pool integrity (completion ⇔ pool-inclusion contract)
 
-- ✓ Consistent: per arm the completer count matches each item's pool n (within 1.0% tolerance). [a20]
+- ✓ Consistent: per arm the completer count matches each item's pool n (within 1.0% tolerance). [a21]
+
+### Sway-baseline integrity (arm-B in-app join)
+
+- ✓ No item-level missingness among the 115 baseline completers (forced-response). [a22]
 
 ## Secondary confirmatory — demographic (conditional on registrar release)
 
@@ -128,7 +136,9 @@ Each headline figure above cites a tag resolving here to its computation and dat
 - **[a17]** Arm-invariance check (Welch on the two post-Sway pools) + pooling gate; sway.arm_invariance_check; data sway-return-1 pools (via sway_adapter).
 - **[a18]** Realized MDE (Cohen's d) for the two-sample comparison at α=0.05 two-sided, 80% power; pipeline.realized_mde.
 - **[a19]** Completion rate among starters, per arm; attrition.completion_by_arm; data queries.sql:starter_counts.
-- **[a20]** Sway completion ⇔ pool-inclusion check: per-arm completer count vs pool n (each item) + cross-item equality; sway.pool_integrity_check.
+- **[a20]** In-app completer vs non-null count, per arm × item; forced-response means 0 expected; pipeline.inapp_integrity_check.
+- **[a21]** Sway completion ⇔ pool-inclusion check: per-arm completer count vs pool n (each item) + cross-item equality; sway.pool_integrity_check.
+- **[a22]** Sway-baseline (arm-B ∩ Sway-completer) non-null vs eligible count, per item; sway.sway_baseline_integrity.
 
 ---
 

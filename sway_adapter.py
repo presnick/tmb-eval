@@ -18,10 +18,12 @@ What the converter corrects (all guaranteed by the field contract in FORMAT.md):
 - **Scale flip (optional).** If Sway stores the Likert reversed (5 = Strongly
   disagree), `reverse_scale=True` remaps counts `k -> 6-k` so 1..5 matches our
   coding.
-- **`user_ref` hashing (optional).** If Sway returns plaintext referral ids, pass
-  the same `salt` used on the in-app side so the completion flags join to
-  `inapp-eval-1` rows. If Sway returns ids already hashed with that salt, omit
-  `salt` and they pass through.
+- **`user_ref` hashing (required, FB-7).** Sway returns the **raw referral email**
+  (the whole return file is encrypted in transit; we decrypt on ingest). We
+  normalize (trim + lowercase) and salted-hash it here with the SAME salt the in-app
+  side uses, so the completion flags join to `inapp-eval-1` rows by hash value. The
+  salt is required — a plaintext `user_ref` in the canonical artifact would be a
+  de-identification leak (`canonical.finalize_sway` rejects any non-hex ref).
 
 A validation failure stops the run — we never analyze a malformed or
 partially-mapped Sway return.
@@ -29,7 +31,6 @@ partially-mapped Sway return.
 
 from __future__ import annotations
 
-import hashlib
 from typing import Any
 
 import canonical
@@ -39,7 +40,9 @@ _ARM_MAP = {"A": "A", "B": "B", "B1": "B", "B2": None}
 
 
 def _hash_ref(ref: str, salt: str) -> str:
-    return hashlib.sha256(f"{salt}:{ref}".encode("utf-8")).hexdigest()
+    """Normalize + salted-hash a raw referral email. Delegates to the shared
+    `canonical.hash_referral` so the in-app and Sway sides hash identically."""
+    return canonical.hash_referral(ref, salt, where="sway_adapter")
 
 
 def _remap_counts(counts: dict[str, Any], reverse_scale: bool) -> dict[str, int]:
@@ -55,13 +58,17 @@ def adapt(
     raw: dict[str, Any],
     *,
     reverse_scale: bool = False,
-    salt: str | None = None,
+    salt: str,
 ) -> dict[str, Any]:
-    """Convert a raw Sway export to a validated canonical `sway-return-1` object."""
+    """Convert a raw Sway export to a validated canonical `sway-return-1` object.
+
+    `salt` is required (FB-7): Sway returns raw referral emails, which we normalize
+    and salted-hash here into de-identified `user_ref`s. The output is de-ordered
+    (flags sorted by hash) and validated via `canonical.finalize_sway`."""
     if not isinstance(raw, dict):
         raise canonical.ValidationError("sway_adapter: top level must be an object")
 
-    # Completion flags: content-free; optionally hash the referral ids.
+    # Completion flags: content-free; hash the raw referral emails on ingest.
     raw_flags = raw.get("completion_flags", [])
     if not isinstance(raw_flags, list):
         raise canonical.ValidationError("sway_adapter: completion_flags must be a list")
@@ -69,10 +76,9 @@ def adapt(
     for i, f in enumerate(raw_flags):
         if not isinstance(f, dict) or "user_ref" not in f:
             raise canonical.ValidationError(f"sway_adapter: completion_flags[{i}] missing user_ref")
-        ref = f["user_ref"]
         flags.append(
             {
-                "user_ref": _hash_ref(ref, salt) if salt is not None else ref,
+                "user_ref": _hash_ref(f["user_ref"], salt),
                 "completed": f.get("completed"),
             }
         )
@@ -101,12 +107,11 @@ def adapt(
             {"arm": arm, "item": pool.get("item"), "counts": _remap_counts(pool.get("counts"), reverse_scale)}
         )
 
-    obj = {
-        "schema_version": canonical.SCHEMA_SWAY,
-        "cohort": raw.get("cohort"),
-        "generated_at": raw.get("generated_at"),
-        "completion_flags": flags,
-        "post_sway_pools": pools,
-    }
-    canonical.validate_sway(obj)
-    return obj
+    # finalize_sway de-orders the flags by hashed user_ref (FB-6), guards against a
+    # plaintext ref leaking in (FB-7), and validates.
+    return canonical.finalize_sway(
+        cohort=raw.get("cohort"),
+        generated_at=raw.get("generated_at"),
+        completion_flags=flags,
+        post_sway_pools=pools,
+    )

@@ -496,6 +496,22 @@ def _render_gating(results: dict[str, Any], audit: _Audit) -> list[str]:
             )
         out.append("")
 
+    # In-app item integrity: forced-response completers should have no missing items
+    # (§5.6). Any shortfall is a probable extraction/join bug, not nonresponse (FB-4).
+    iac = results["inapp_integrity"]
+    ma = audit.mark("In-app completer vs non-null count, per arm × item; forced-response "
+                    "means 0 expected; pipeline.inapp_integrity_check.")
+    out += ["### In-app item integrity (forced-response completeness)", ""]
+    if iac["ok"]:
+        out.append(f"- ✓ No item-level missingness among completers (as expected — items "
+                   f"are forced-response). {ma}")
+    else:
+        out.append(f"- ⚠ **Data-quality flag** — item-level missingness among completers is "
+                   f"structurally impossible; probable extraction/join bug, recover from source "
+                   f"and re-run the same analysis (§5.6) {ma}:")
+        out += [f"  - {m}" for m in iac["shortfalls"]]
+    out.append("")
+
     # Sway pooling summary (the arm-invariance check gates the H4/H5 pooling).
     out += ["### Sway arm-invariance / pooling (gates H4–H5)", ""]
     for hid in ("h4-comfort-sway", "h5-seeking-sway"):
@@ -519,6 +535,21 @@ def _render_gating(results: dict[str, Any], audit: _Audit) -> list[str]:
         out.append(f"- ⚠ **Data-quality flag** — probable export/join error, resolve "
                    f"before trusting the pools {mi}:")
         out += [f"  - {m}" for m in integ["mismatches"]]
+    out.append("")
+
+    # Sway-baseline integrity: arm-B Sway-completers' in-app items are forced-response,
+    # so a NULL among them is a probable join/extraction bug, not nonresponse (FB-4).
+    sbi = results["sway_baseline_integrity"]
+    mb = audit.mark("Sway-baseline (arm-B ∩ Sway-completer) non-null vs eligible count, "
+                    "per item; sway.sway_baseline_integrity.")
+    out += ["### Sway-baseline integrity (arm-B in-app join)", ""]
+    if sbi["ok"]:
+        out.append(f"- ✓ No item-level missingness among the {sbi['n_eligible']} baseline "
+                   f"completers (forced-response). {mb}")
+    else:
+        out.append(f"- ⚠ **Data-quality flag** — missing baseline items are structurally "
+                   f"impossible; probable join/extraction bug {mb}:")
+        out += [f"  - {m}" for m in sbi["shortfalls"]]
     out.append("")
     return out
 

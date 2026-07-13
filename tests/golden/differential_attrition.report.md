@@ -84,7 +84,7 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 ### Completion-by-arm (gates the completers-only exclusion)
 
 - Arm A: 56.0% (168/300); Arm B: 89.0% (267/300); difference (A−B) -0.330 [a19]
-- Materially-lower trigger (5.0% abs): **TRIPPED**.
+- Material-gap trigger (5.0% abs): **TRIPPED (arm A lower → Lee bounds)**.
 
 Differential attrition detected → Lee (2009) bounds on the TMB effect (post − pre); headline framed within the bounds [a20]:
 
@@ -94,6 +94,10 @@ Differential attrition detected → Lee (2009) bounds on the TMB effect (post �
 | h2-comfort | 0.437 | [-0.006, 0.952] | B (0.371) |
 | h3-seeking | 0.114 | [-0.298, 0.619] | B (0.371) |
 
+### In-app item integrity (forced-response completeness)
+
+- ✓ No item-level missingness among completers (as expected — items are forced-response). [a21]
+
 ### Sway arm-invariance / pooling (gates H4–H5)
 
 - in class comfort: p=0.4037, gap=0.109 SD → **arm-b-only**.
@@ -101,13 +105,17 @@ Differential attrition detected → Lee (2009) bounds on the TMB effect (post �
 
 ### Sway pool integrity (completion ⇔ pool-inclusion contract)
 
-- ✓ Consistent: per arm the completer count matches each item's pool n (within 1.0% tolerance). [a21]
+- ✓ Consistent: per arm the completer count matches each item's pool n (within 1.0% tolerance). [a22]
+
+### Sway-baseline integrity (arm-B in-app join)
+
+- ✓ No item-level missingness among the 133 baseline completers (forced-response). [a23]
 
 ## Secondary confirmatory — demographic (conditional on registrar release)
 
 ### §5.1a — Covariate-adjusted ATE (additive ANCOVA) + unadjusted companion
 
-*Additive model `outcome ~ arm + sex + race5 + intl + first_gen` (OLS, HC-robust SEs); the arm coefficient is the adjusted module effect (B − A), reported beside the unadjusted two-sample estimate on the **same** complete-case subsample. **Additive by design** — main effects only, no `arm × group` interaction. Same directional claim as the primary; precision/robustness, not a replacement, reported regardless of result. [a22]*
+*Additive model `outcome ~ arm + sex + race5 + intl + first_gen` (OLS, HC-robust SEs); the arm coefficient is the adjusted module effect (B − A), reported beside the unadjusted two-sample estimate on the **same** complete-case subsample. **Additive by design** — main effects only, no `arm × group` interaction. Same directional claim as the primary; precision/robustness, not a replacement, reported regardless of result. [a24]*
 
 | hypothesis | n (A / B) | adjusted ATE (95% CI), p | unadjusted, same subsample (95% CI), p |
 |---|---:|---|---|
@@ -117,7 +125,7 @@ Differential attrition detected → Lee (2009) bounds on the TMB effect (post �
 
 ### Baseline hypotheses — in-class comfort (1–5) at baseline (arm A completers)
 
-*Directional main-effect claim (conditional): women / URM / international / first-generation students start with **lower** baseline in-class comfort (estimand: arm A, untreated). Difference is focal − reference; a group cell below k=10 is suppressed. [a23]*
+*Directional main-effect claim (conditional): women / URM / international / first-generation students start with **lower** baseline in-class comfort (estimand: arm A, untreated). Difference is focal − reference; a group cell below k=10 is suppressed. [a25]*
 
 | contrast | n (focal / ref) | mean (focal / ref) | difference focal − ref (95% CI), p |
 |---|---:|---|---|
@@ -132,10 +140,10 @@ Differential attrition detected → Lee (2009) bounds on the TMB effect (post �
 
 ### Demographic coverage (completers)
 
-- Among **435** completers: sex 97.7%, race 95.4%, international 98.6%, first-gen 95.6% coverage. [a24]
+- Among **435** completers: sex 97.7%, race 95.4%, international 98.6%, first-gen 95.6% coverage. [a26]
 - race5 (completers): Asian 79, Black 17, Hispanic 29, Other/Multiple 60, White 230.
 
-### Satisfaction ("recommend") by group [a25]
+### Satisfaction ("recommend") by group [a27]
 
 *Powered group-level difference, no strong prior; non-confirmatory.*
 
@@ -146,7 +154,7 @@ Differential attrition detected → Lee (2009) bounds on the TMB effect (post �
 | international vs domestic | 36 / 393 | 3.833 / 3.949 | -0.116 [-0.422, 0.191], p=0.4495 |
 | first-gen vs continuing | 72 / 344 | 4.139 / 3.898 | 0.241 [0.045, 0.437], p=0.0167 |
 
-### Baseline differences — other constructs (arm A completers) [a26]
+### Baseline differences — other constructs (arm A completers) [a28]
 
 *The in-class-comfort baseline is the confirmatory claim (above); these two constructs are its exploratory companions.*
 
@@ -194,12 +202,14 @@ Each headline figure above cites a tag resolving here to its computation and dat
 - **[a18]** Realized MDE (Cohen's d) for the two-sample comparison at α=0.05 two-sided, 80% power; pipeline.realized_mde.
 - **[a19]** Completion rate among starters, per arm; attrition.completion_by_arm; data queries.sql:starter_counts.
 - **[a20]** Lee (2009) trimming bounds on the affected TMB contrasts, trimming the over-selected arm; attrition.lee_bounds.
-- **[a21]** Sway completion ⇔ pool-inclusion check: per-arm completer count vs pool n (each item) + cross-item equality; sway.pool_integrity_check.
-- **[a22]** Additive ANCOVA (outcome ~ arm + sex + race5 + intl + first_gen; OLS, HC1 robust SEs); arm coefficient = adjusted ATE (B − A), beside the unadjusted Welch on the same complete-case subsample; demographics.additive_ancova. Secondary confirmatory, conditional (§5.1a).
-- **[a23]** Baseline group-difference contrasts on in-class comfort among arm-A completers (estimand: untreated baseline); focal − reference Welch mean difference; demographics.group_difference. Secondary confirmatory, conditional; k=10 small-cell suppression (§5 / §6).
-- **[a24]** Per-field demographic coverage among completers (complete-case denominators) + k-anon-suppressed race5 breakdown; demographics.coverage. Conditional, non-confirmatory (§5.7).
-- **[a25]** Differential satisfaction ('recommend') by demographic group (both arms); focal − reference Welch mean difference; demographics.group_difference. Exploratory, non-confirmatory (§5.7).
-- **[a26]** Baseline (arm-A completer) group differences on the two non-confirmatory constructs (expected peer agreement, out-of-class seeking); demographics.group_difference. Exploratory (§5.7).
+- **[a21]** In-app completer vs non-null count, per arm × item; forced-response means 0 expected; pipeline.inapp_integrity_check.
+- **[a22]** Sway completion ⇔ pool-inclusion check: per-arm completer count vs pool n (each item) + cross-item equality; sway.pool_integrity_check.
+- **[a23]** Sway-baseline (arm-B ∩ Sway-completer) non-null vs eligible count, per item; sway.sway_baseline_integrity.
+- **[a24]** Additive ANCOVA (outcome ~ arm + sex + race5 + intl + first_gen; OLS, HC1 robust SEs); arm coefficient = adjusted ATE (B − A), beside the unadjusted Welch on the same complete-case subsample; demographics.additive_ancova. Secondary confirmatory, conditional (§5.1a).
+- **[a25]** Baseline group-difference contrasts on in-class comfort among arm-A completers (estimand: untreated baseline); focal − reference Welch mean difference; demographics.group_difference. Secondary confirmatory, conditional; k=10 small-cell suppression (§5 / §6).
+- **[a26]** Per-field demographic coverage among completers (complete-case denominators) + k-anon-suppressed race5 breakdown; demographics.coverage. Conditional, non-confirmatory (§5.7).
+- **[a27]** Differential satisfaction ('recommend') by demographic group (both arms); focal − reference Welch mean difference; demographics.group_difference. Exploratory, non-confirmatory (§5.7).
+- **[a28]** Baseline (arm-A completer) group differences on the two non-confirmatory constructs (expected peer agreement, out-of-class seeking); demographics.group_difference. Exploratory (§5.7).
 
 ---
 

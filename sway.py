@@ -142,6 +142,33 @@ def sway_baseline_values(inapp: dict[str, Any], sway: dict[str, Any], item: str)
     ]
 
 
+def sway_baseline_integrity(inapp: dict[str, Any], sway: dict[str, Any]) -> dict[str, Any]:
+    """Tripwire for the Sway-baseline join (FB-4 sibling to `inapp_integrity_check`).
+
+    The Sway baseline is arm-B module-completers who are also Sway-completers; their
+    in-app engagement items are forced-response, so a NULL among them is structurally
+    impossible — a probable join/extraction bug, not nonresponse. `sway_baseline_values`
+    silently drops such NULLs; this counts non-null vs eligible per item so the drop is
+    never silent."""
+    refs = _sway_completer_refs(sway)
+    eligible = [
+        p for p in inapp["participants"]
+        if p["arm"] == "B" and p["completed"] and p["user_ref"] in refs
+    ]
+    n = len(eligible)
+    per_item: dict[str, Any] = {}
+    shortfalls: list[str] = []
+    for item in canonical.ENGAGEMENT_ITEMS:
+        n_nonnull = sum(1 for p in eligible if p["responses"][item] is not None)
+        per_item[item] = {"n_eligible": n, "n_nonnull": n_nonnull, "n_missing": n - n_nonnull}
+        if n_nonnull < n:
+            shortfalls.append(
+                f"sway baseline {item}: {n - n_nonnull} of {n} completers missing "
+                f"(forced-response — probable join/extraction bug)"
+            )
+    return {"ok": not shortfalls, "n_eligible": n, "per_item": per_item, "shortfalls": shortfalls}
+
+
 # ---------------------------------------------------------------------------
 # Arm-invariance check + pooling gate
 # ---------------------------------------------------------------------------

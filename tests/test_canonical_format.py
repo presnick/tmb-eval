@@ -244,3 +244,55 @@ def test_sway_duplicate_pool_rejected():
     obj["post_sway_pools"][3] = copy.deepcopy(obj["post_sway_pools"][0])
     with pytest.raises(ValidationError):
         canonical.validate_sway(obj)
+
+
+# --- shared hashing + de-identification (FB-6/FB-7) -----------------------
+
+def test_hash_referral_normalizes_and_matches_across_sides():
+    # inapp and Sway sides MUST produce the same hash for the same email regardless
+    # of case/whitespace, so the two artifacts join by value.
+    a = canonical.hash_referral("  Foo@UMich.edu ", "salt")
+    b = canonical.hash_referral("foo@umich.edu", "salt")
+    assert a == b
+    assert canonical.is_hashed_ref(a)
+
+
+def test_hash_referral_empty_salt_rejected():
+    with pytest.raises(ValidationError, match="salt"):
+        canonical.hash_referral("foo@umich.edu", "")
+
+
+def test_hash_referral_empty_ref_rejected():
+    with pytest.raises(ValidationError, match="referral id"):
+        canonical.hash_referral("   ", "salt")
+
+
+def test_is_hashed_ref():
+    assert canonical.is_hashed_ref("a" * 64)
+    assert not canonical.is_hashed_ref("plaintext@umich.edu")
+    assert not canonical.is_hashed_ref("A" * 64)      # uppercase hex not accepted
+    assert not canonical.is_hashed_ref("a" * 63)
+
+
+def test_finalize_sway_deorders_flags_by_hash():
+    # FB-6: flags come out sorted by hashed user_ref, independent of input order.
+    salt = "salt"
+    refs = [canonical.hash_referral(f"user{i}@umich.edu", salt) for i in range(5)]
+    scrambled = list(reversed(refs))
+    obj = canonical.finalize_sway(
+        cohort="2026", generated_at="2026-09-15T12:00:00Z",
+        completion_flags=[{"user_ref": r, "completed": True} for r in scrambled],
+        post_sway_pools=_valid_sway()["post_sway_pools"],
+    )
+    out = [f["user_ref"] for f in obj["completion_flags"]]
+    assert out == sorted(refs)
+
+
+def test_finalize_sway_rejects_plaintext_ref():
+    # FB-7: a non-hashed (plaintext) ref is a de-identification leak, not waved through.
+    with pytest.raises(ValidationError, match="64-hex"):
+        canonical.finalize_sway(
+            cohort="2026", generated_at="2026-09-15T12:00:00Z",
+            completion_flags=[{"user_ref": "plaintext@umich.edu", "completed": True}],
+            post_sway_pools=_valid_sway()["post_sway_pools"],
+        )

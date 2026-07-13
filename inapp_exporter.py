@@ -2,9 +2,10 @@
 
 This is the in-app analogue of `sway_adapter`: the *only* module that knows DB
 shape. It maps `B1 -> B` (dropping `B2`), coerces the stringified JSONB answer
-values via a `Number()`-equivalent, salted-hashes the referral id into `user_ref`,
-optionally joins an approved Registrar demographic pull (§4.4), and routes through
-`canonical.finalize_inapp` so the anonymized `user_ref` ordering and full
+values via a `Number()`-equivalent, normalizes + salted-hashes the referral email
+into `user_ref` (the same hash the Sway adapter applies, so the two formats join —
+FB-7), optionally joins an approved Registrar demographic pull (§4.4), and routes
+through `canonical.finalize_inapp` so the anonymized `user_ref` ordering and full
 validation are applied in one place.
 
 `queries.sql` produces the raw rows; this module produces canonical. Downstream
@@ -15,7 +16,7 @@ Raw query-row contract (one dict per participant who at least started; the shape
 `queries.sql` must SELECT):
 
     {
-      "user_ref_raw":     "<referral id: uniqname/email>",  # plaintext, hashed here
+      "user_ref_raw":     "<referral email>",  # plaintext email, normalized+hashed here (FB-7)
       "assignment_group": "A" | "B1" | "B2",                # raw DB value
       "started":          True/False,
       "completed":        True/False,
@@ -43,7 +44,6 @@ missing field degrades to null rather than breaking the export.
 
 from __future__ import annotations
 
-import hashlib
 from typing import Any
 
 import canonical
@@ -85,12 +85,11 @@ def _code_demographics(raw: dict[str, Any] | None) -> dict[str, Any]:
 
 
 def hash_user_ref(referral_id: str, salt: str) -> str:
-    """Salted SHA-256 of the referral id. The Sway adapter applies the SAME hash
-    to Sway's `user_ref` so the two canonical formats join. `salt` is a secret
-    (env `ANONYMIZATION_SALT`); it is never emitted or logged."""
-    if not referral_id:
-        raise canonical.ValidationError("inapp_exporter: empty referral id")
-    return hashlib.sha256(f"{salt}:{referral_id}".encode("utf-8")).hexdigest()
+    """Normalize (trim + lowercase) and salted-hash the referral email into
+    `user_ref`. Delegates to `canonical.hash_referral` so the Sway adapter hashes
+    identically and the two canonical formats join by hash value (FB-7). `salt` is a
+    secret (env `ANONYMIZATION_SALT`), required, and never emitted or logged."""
+    return canonical.hash_referral(referral_id, salt, where="inapp_exporter")
 
 
 def _coerce_response(raw: Any, where: str) -> int | None:

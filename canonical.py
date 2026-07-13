@@ -10,8 +10,38 @@ these validated canonical objects — it never sees DB shape or Sway's raw expor
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from typing import Any
+
+# A hashed `user_ref` is a lowercase hex SHA-256 digest (64 chars). The two
+# de-identified artifacts join by this value, and it is the ONLY identifier they
+# retain — so a non-hex ref is a plaintext leak, not a valid canonical ref.
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def is_hashed_ref(ref: Any) -> bool:
+    """True iff `ref` is a 64-char lowercase-hex SHA-256 digest (a de-identified
+    `user_ref`). Used to guard against plaintext referral ids leaking into a
+    canonical artifact."""
+    return isinstance(ref, str) and bool(_HEX64_RE.match(ref))
+
+
+def hash_referral(ref: Any, salt: str, *, where: str = "hash_referral") -> str:
+    """Salted SHA-256 of a **normalized** (trim + lowercase) referral email — the
+    join key between `inapp-eval-1` and `sway-return-1`. Both exporters MUST route
+    through this so the two de-identified artifacts join by hash *value* regardless
+    of which side produced them.
+
+    `salt` is a secret (env `ANONYMIZATION_SALT`), never emitted or logged; an empty
+    salt is a hard error because it would make the digest trivially reversible."""
+    if not salt:
+        raise ValidationError(f"{where}: empty anonymization salt")
+    if not isinstance(ref, str) or not ref.strip():
+        raise ValidationError(f"{where}: empty referral id")
+    normalized = ref.strip().lower()
+    return hashlib.sha256(f"{salt}:{normalized}".encode("utf-8")).hexdigest()
 
 # ---------------------------------------------------------------------------
 # Shared vocabulary (see FORMAT.md)
@@ -387,6 +417,45 @@ def validate_sway(obj: Any) -> None:
     missing = expected - seen
     if missing:
         raise ValidationError(f"sway: missing pools {sorted(missing)} (need exactly 2 arms × 2 items)")
+
+
+def finalize_sway(
+    *,
+    cohort: str,
+    generated_at: str,
+    completion_flags: list[dict[str, Any]],
+    post_sway_pools: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Assemble, de-order, and validate a `sway-return-1` object.
+
+    The in-app analogue is `finalize_inapp`. Two invariants live here so both the
+    real adapter (`sway_adapter`) and the simulator route through one place:
+
+    - **De-ordering (FB-6):** completion flags are sorted by hashed `user_ref`, so
+      the emitted order is a function of the hash only — never referral/id order.
+      Combined with the shared salted hashes, unsorted order would otherwise let a
+      position → identity → responses re-identification.
+    - **Plaintext-ref guard (FB-7):** every flag `user_ref` must be a 64-hex digest
+      (`is_hashed_ref`); a plaintext referral id here would be a de-identification
+      leak, so it is a hard error rather than something the validator waves through.
+    """
+    for i, f in enumerate(completion_flags):
+        ref = f.get("user_ref") if isinstance(f, dict) else None
+        if not is_hashed_ref(ref):
+            raise ValidationError(
+                f"sway.completion_flags[{i}].user_ref: must be a salted 64-hex hash "
+                f"(plaintext refs must be hashed on ingest), got {ref!r}"
+            )
+    ordered_flags = sorted(completion_flags, key=lambda f: f["user_ref"])
+    obj = {
+        "schema_version": SCHEMA_SWAY,
+        "cohort": cohort,
+        "generated_at": generated_at,
+        "completion_flags": ordered_flags,
+        "post_sway_pools": post_sway_pools,
+    }
+    validate_sway(obj)
+    return obj
 
 
 # ---------------------------------------------------------------------------

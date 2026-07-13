@@ -44,7 +44,7 @@ joining these rows to Sway's `completion_flags` on `user_ref`.
   "source": "db-export",                     // "db-export" | "simulate"
   "participants": [
     {
-      "user_ref": "<salted hash of the referral id we send Sway>",
+      "user_ref": "<salted hash of the normalized referral email>",
       "arm": "A",                            // "A" | "B"
       "started": true,
       "completed": true,
@@ -72,9 +72,12 @@ Field contract (guaranteed by `inapp_exporter`):
 - **`arm`** ∈ `{"A","B"}`. The DB stores `assignment_group` as `"A"` / `"B1"`
   (`"B2"` is unassigned legacy — see plan §2.4). The exporter **maps `B1 → B`** and
   **drops `B2`**, exactly as the Sway adapter does. Canonical has exactly two arms.
-- **`user_ref`** — the **salted hash** of the referral identifier (uniqname/email)
-  we send Sway. The Sway adapter applies the *same* hash to Sway's `user_ref`, so
-  the two formats join. The numeric DB `id` is never emitted (de-identification).
+- **`user_ref`** — the **salted hash** of the referral **email** (normalized: trimmed
+  + lowercased before hashing). Both exporters route through `canonical.hash_referral`,
+  so the Sway adapter applies the *same* normalization + salt to Sway's returned email
+  and the two formats join by hash value (FB-7). The salt is **ours** (env
+  `ANONYMIZATION_SALT`), never shared with Sway and never emitted; an empty salt is a
+  hard error. The numeric DB `id` is never emitted (de-identification).
 - **`started` / `completed`** — booleans. `completed` implies `started`. `started`
   is the denominator of the completion-by-arm check; `completed` is its numerator
   and the completers-only restriction for the TMB contrasts.
@@ -129,6 +132,14 @@ The loader/validator therefore treat `participants` as an **unordered set** and
 assert no ordering. (`user_ref` uniqueness *is* asserted — a duplicate would
 double-count and break the Sway join.)
 
+**The de-ordering invariant applies to _both_ de-identified artifacts (FB-6).** The
+`sway-return-1` `completion_flags` are likewise emitted **sorted by hashed `user_ref`**
+(via `canonical.finalize_sway`, used by both the real adapter and the simulator), never
+in referral/id order. Otherwise the retained flag order — combined with the shared
+salted hashes — would leak a position → identity → responses re-link. Sorting both files
+by hash is safe: hash order is pseudorandom w.r.t. identity, and the cross-file join is
+by hash *value*, not position.
+
 ---
 
 ## `sway-return-1` — de-identified, arm-stratified post-Sway pools
@@ -144,7 +155,9 @@ count distributions (unpaired, per Sway's consent terms).
   "cohort": "2026",
   "generated_at": "2026-09-15T12:00:00Z",   // stamped by Sway; we do not compute it
   "completion_flags": [
-    { "user_ref": "<same id we sent at referral>", "completed": true }
+    // Sway sends raw email (whole file encrypted); we hash on ingest. Emitted
+    // canonical rows carry the salted hash, de-ordered by that hash.
+    { "user_ref": "<raw referral email in; salted hash out>", "completed": true }
     // ... one row per referred user
   ],
   "post_sway_pools": [
@@ -165,8 +178,13 @@ Field contract (guaranteed by `sway_adapter`):
   ours (the adapter corrects any Sway-side scale flip). Pool `n` = sum of counts.
 - Exactly **4 pool objects** (2 arms × 2 items). A missing pool is an error, not a
   silent skip.
-- **`user_ref`** — the referral identifier echoed back, hashed with the same salt
-  as the in-app side so it joins to `inapp-eval-1` rows.
+- **`user_ref`** — Sway returns the **raw referral email** (unmodified, not hashed);
+  the whole returned file is **encrypted** in transit/at-rest (asymmetric — we provide
+  Sway a public key). On ingest we decrypt, then normalize + salted-hash the email
+  (`canonical.hash_referral`, the same as the in-app side) so it joins to `inapp-eval-1`
+  rows by hash value. The salt is **ours** and never shared with Sway (FB-7); the adapter
+  rejects any `user_ref` that is not a 64-hex digest after hashing, so a plaintext ref can
+  never reach the canonical artifact. Flags are emitted **de-ordered** by that hash (FB-6).
 
 **Completion ⇔ pool-inclusion (data-sharing contract).** Sway's post-survey is
 **forced-response**, and a referred user is flagged `completed: true` **if and only

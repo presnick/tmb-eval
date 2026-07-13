@@ -35,6 +35,35 @@ MDE_POWER_Z = 0.8416212335729143  # z_{0.80}
 MDE_INCONCLUSIVE_D = 0.2
 
 
+def inapp_integrity_check(inapp: dict[str, Any]) -> dict[str, Any]:
+    """In-app analogue of `sway.pool_integrity_check` (FB-4).
+
+    Each of the three in-app items is a required interface step — a user cannot
+    advance without answering — so among completers item-level missingness is
+    **structurally impossible**. Any non-null shortfall is therefore a bug (wrong
+    extraction key / join drop / persistence failure), not benign nonresponse. We
+    count, per arm × item, completers vs non-null responses and flag any shortfall so
+    `report.py` can surface it prominently. The analysis stays complete-case
+    regardless (§5.6); this only detects the defect.
+    """
+    per_arm: dict[str, Any] = {}
+    shortfalls: list[str] = []
+    for arm in canonical.ARMS:
+        completers = [p for p in inapp["participants"] if p["arm"] == arm and p["completed"]]
+        n_comp = len(completers)
+        items: dict[str, Any] = {}
+        for item in canonical.INAPP_ITEMS:
+            n_nonnull = sum(1 for p in completers if p["responses"][item] is not None)
+            items[item] = {"n_completers": n_comp, "n_nonnull": n_nonnull, "n_missing": n_comp - n_nonnull}
+            if n_nonnull < n_comp:
+                shortfalls.append(
+                    f"arm {arm} {item}: {n_comp - n_nonnull} of {n_comp} completers missing "
+                    f"(forced-response — probable extraction/join bug)"
+                )
+        per_arm[arm] = items
+    return {"ok": not shortfalls, "per_arm": per_arm, "shortfalls": shortfalls}
+
+
 def realized_mde(n_baseline: int, n_post: int) -> float:
     """Minimum detectable standardized effect (Cohen's d) for the realized ns of a
     two-sample comparison, α=0.05 two-sided, 80% power."""
@@ -63,11 +92,13 @@ def analyze(inapp: dict[str, Any], sway_obj: dict[str, Any]) -> dict[str, Any]:
     canonical.validate_inapp(inapp)
     canonical.validate_sway(sway_obj)
 
+    inapp_integrity = inapp_integrity_check(inapp)
     attrition_result = attrition.run_attrition(inapp)
     tmb = comparisons.run_tmb(inapp)
     sway_results = sway.run_sway(inapp, sway_obj)
     _attach_mde(sway_results)
     sway_integrity = sway.pool_integrity_check(inapp, sway_obj)
+    sway_baseline_integrity = sway.sway_baseline_integrity(inapp, sway_obj)
     # Conditional demographic tiers (§4.4–§5.7): secondary-confirmatory (ANCOVA +
     # baseline hypotheses) and exploratory group-difference looks. Both no-op when
     # the registrar demographics were not released — the primary above is unaffected.
@@ -81,10 +112,12 @@ def analyze(inapp: dict[str, Any], sway_obj: dict[str, Any]) -> dict[str, Any]:
             "sway_generated_at": sway_obj.get("generated_at"),
             "inapp_source": inapp.get("source"),
         },
+        "inapp_integrity": inapp_integrity,
         "attrition": attrition_result,
         "tmb": tmb,
         "sway": sway_results,
         "sway_integrity": sway_integrity,
+        "sway_baseline_integrity": sway_baseline_integrity,
         "demographics": demographic_confirmatory,
         "exploratory": exploratory_result,
     }

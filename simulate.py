@@ -407,7 +407,6 @@ def simulate(
     )
 
     sway = _build_sway(participants, p, rng, cohort=cohort, generated_at=generated_at)
-    canonical.validate_sway(sway)
     return inapp, sway
 
 
@@ -444,13 +443,14 @@ def _build_sway(
         for arm in canonical.ARMS
         for item in canonical.ENGAGEMENT_ITEMS
     ]
-    return {
-        "schema_version": canonical.SCHEMA_SWAY,
-        "cohort": cohort,
-        "generated_at": generated_at,
-        "completion_flags": completion_flags,
-        "post_sway_pools": post_sway_pools,
-    }
+    # finalize_sway de-orders the flags by hashed user_ref (FB-6) — the emitted
+    # fixture reflects the same de-ordering the real adapter applies — and validates.
+    return canonical.finalize_sway(
+        cohort=cohort,
+        generated_at=generated_at,
+        completion_flags=completion_flags,
+        post_sway_pools=post_sway_pools,
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,12 @@
+% Fallback for the handful of math/arrow glyphs that STIX Two Text lacks in its
+% *text* face. Map each to Arial Unicode MS (full BMP coverage). Using \char"XXXX
+% (rather than the literal glyph) avoids infinite newunicodechar recursion.
+\usepackage{newunicodechar}
+\newfontfamily\symbolfallback{Arial Unicode MS}
+\newunicodechar{→}{{\symbolfallback\char"2192}}
+\newunicodechar{√}{{\symbolfallback\char"221A}}
+\newunicodechar{∝}{{\symbolfallback\char"221D}}
+\newunicodechar{≈}{{\symbolfallback\char"2248}}
+\newunicodechar{≤}{{\symbolfallback\char"2264}}
+\newunicodechar{≥}{{\symbolfallback\char"2265}}
+\newunicodechar{≳}{{\symbolfallback\char"2273}}

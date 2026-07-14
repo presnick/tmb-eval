@@ -56,7 +56,7 @@ For evaluating the effects of Sway on (b-c), Sway does re-administer the two cor
 
 All hypotheses are **confirmatory** and correspond one-to-one with analyses
 implemented and tested (against simulated data) in the frozen analysis code at
-commit [`0634374`](https://github.com/presnick/tmb-eval/commit/06343749c1888b95327dace426f0212a6d3ccf90)
+commit [`0634374`](https://github.com/presnick/tmb-eval/tree/06343749c1888b95327dace426f0212a6d3ccf90)
 of the analysis repository (`tmb-eval`) before this registration is posted.
 
 We measure three evaluation constructs (full wording and response formats in
@@ -884,13 +884,13 @@ organizing logic of the demographic layer.
 - **Year-over-year note.** The satisfaction item's middle three response options were unlabeled in the 2025 version but labeled in the 2026 version (endpoints unchanged); top/bottom-box YoY comparisons
   remain valid, middle-of-scale comparisons should be treated cautiously.
 - **Reproducibility.** All confirmatory analyses are implemented in frozen code
-  at commit [`0634374`](https://github.com/presnick/tmb-eval/commit/06343749c1888b95327dace426f0212a6d3ccf90) (`tmb-eval`), tested against simulated fixtures spanning null, realistic-
+  at commit [`0634374`](https://github.com/presnick/tmb-eval/tree/06343749c1888b95327dace426f0212a6d3ccf90) (`tmb-eval`), tested against simulated fixtures spanning null, realistic-
   effect, ceiling, boundary, injected-baseline-disparity, and no-demographic-release
   scenarios. Every reported number traces to a documented query/computation.
 - **Materials.** The survey instrument (item wording and response formats) is
   reproduced in §4.2. The frozen confirmatory analysis code and its
   simulated-data fixtures are posted to this OSF project alongside the
-  registration (analysis code at commit [`0634374`](https://github.com/presnick/tmb-eval/commit/06343749c1888b95327dace426f0212a6d3ccf90), `tmb-eval`).
+  registration (analysis code at commit [`0634374`](https://github.com/presnick/tmb-eval/tree/06343749c1888b95327dace426f0212a6d3ccf90), `tmb-eval`).
 
 ### Data availability & de-identification
 

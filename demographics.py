@@ -134,11 +134,20 @@ def group_difference(
     w = sp.welch_test(reference, focal)  # oriented focal − reference (post = focal)
     result["welch"] = w
     result["diff"] = w["mean_diff"]
+    # Direction annotation for the priored (confirmatory) baseline contrasts: a
+    # significant *wrong-direction* gap must not read like a supportive one (mirrors
+    # comparisons.compare_engagement). Exploratory looks pass predicted="none" and get
+    # no flag — they carry no registered direction to contradict.
+    if predicted != "none":
+        observed = "lower" if w["mean_diff"] < 0 else "higher" if w["mean_diff"] > 0 else "none"
+        result["observed_direction"] = observed
+        result["direction_supported"] = observed == predicted
     return result
 
 
 def additive_ancova(
-    participants: list[dict[str, Any]], item: str, *, covariates: tuple[str, ...] = ANCOVA_COVARIATES
+    participants: list[dict[str, Any]], item: str, *,
+    covariates: tuple[str, ...] = ANCOVA_COVARIATES, predicted: str | None = None,
 ) -> dict[str, Any] | None:
     """Additive OLS ANCOVA (§5.1a): `item ~ arm + sex + race5 + intl + first_gen`
     with HC-robust (HC1) SEs, complete-case over the covariates and both arms.
@@ -183,13 +192,14 @@ def additive_ancova(
     ).fit(cov_type="HC1")
     term = "C(arm)[T.B]"  # arm B relative to A (alphabetical reference)
     ci = model.conf_int().loc[term]
-    return {
+    coef = float(model.params[term])
+    result: dict[str, Any] = {
         "item": item,
         "n": int(len(df)),
         "n_A": int(len(a)),
         "n_B": int(len(b)),
         "adjusted": {
-            "coef": float(model.params[term]),
+            "coef": coef,
             "se": float(model.bse[term]),
             "ci_low": float(ci.iloc[0]),
             "ci_high": float(ci.iloc[1]),
@@ -198,6 +208,15 @@ def additive_ancova(
         # Unadjusted (Welch) on the SAME complete-case subsample; b − a = B − A.
         "unadjusted_subsample": sp.welch_test(a, b),
     }
+    # Direction annotation on the adjusted arm effect (B − A), so a significant
+    # wrong-direction adjusted estimate cannot read like a supportive one — the same
+    # guard the primary carries (§5.1a makes the "same directional claim as the primary").
+    if predicted is not None:
+        observed = "increase" if coef > 0 else "decrease" if coef < 0 else "none"
+        result["predicted_direction"] = predicted
+        result["observed_direction"] = observed
+        result["direction_supported"] = observed == predicted
+    return result
 
 
 def coverage(

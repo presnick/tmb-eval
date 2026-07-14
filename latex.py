@@ -28,6 +28,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+import decision_rule
+
 PLACEHOLDER = "--"
 
 # results id -> pure-letter macro infix.
@@ -189,6 +191,9 @@ def build_macros(results: dict[str, Any]) -> _Macros:
               f"baseline in-class comfort diff (focal − ref), {gid_key}; -- if suppressed / not conducted")
         m.add("Demographic", f"Baseline{infix}P", _pval(b["welch"]["p"]) if b_ok else PLACEHOLDER,
               f"baseline in-class comfort p, {gid_key}")
+        m.add("Demographic", f"Baseline{infix}DirSupported",
+              _boolstr(bool(b["direction_supported"])) if b_ok else PLACEHOLDER,
+              f"baseline direction matches prediction (focal lower), {gid_key}; -- if suppressed / not conducted")
         s = satis.get(gid_key)
         s_ok = bool(s and not s["suppressed"])
         m.add("Demographic", f"Satis{infix}Diff", _num(s["diff"]) if s_ok else PLACEHOLDER,
@@ -319,7 +324,8 @@ def render_tables(results: dict[str, Any]) -> str:
             adj, un = a["adjusted"], a["unadjusted_subsample"]
             adj_c = f"${cell_num(adj['coef'], item_nd)}$ $[{cell_num(adj['ci_low'], item_nd)}, {cell_num(adj['ci_high'], item_nd)}]$, ${_pval(adj['p'])}$"
             un_c = f"${cell_num(un['mean_diff'], item_nd)}$ $[{cell_num(un['ci_low'], item_nd)}, {cell_num(un['ci_high'], item_nd)}]$, ${_pval(un['p'])}$"
-            note = ""
+            note = ("opposite direction"
+                    if a.get("direction_supported") is False and adj["p"] < decision_rule.ALPHA else "")
         else:
             adj_c = un_c = PLACEHOLDER
             note = "not conducted" if not demo else (a.get("reason") if a else "not conducted")
@@ -352,10 +358,19 @@ def render_tables(results: dict[str, Any]) -> str:
                if (b and not b["suppressed"]) else PLACEHOLDER)
         s_c = (f"${cell_num(s['diff'])}$, ${_pval(s['welch']['p'])}$"
                if (s and not s["suppressed"]) else PLACEHOLDER)
-        note = "" if demo else "not conducted"
-        if demo and b and b["suppressed"]:
-            note = "suppressed ($<k$)"
-        lines.append(f"    {label} & {b_c} & {s_c} & {note} \\\\")
+        # Per-cell notes: distinguish which cell is suppressed (a bare -- otherwise reads
+        # as "not conducted") and flag a significant wrong-direction baseline contrast.
+        if not demo:
+            notes = ["not conducted"]
+        else:
+            notes = []
+            if b and b["suppressed"]:
+                notes.append("baseline suppressed ($<k$)")
+            if s and s["suppressed"]:
+                notes.append("satisfaction suppressed ($<k$)")
+            if b and b.get("direction_supported") is False and b["welch"]["p"] < decision_rule.ALPHA:
+                notes.append("baseline opposite direction")
+        lines.append(f"    {label} & {b_c} & {s_c} & {'; '.join(notes)} \\\\")
     lines += ["    \\bottomrule", "  \\end{tabular}", "\\end{table}"]
     return "\n".join(lines) + "\n"
 

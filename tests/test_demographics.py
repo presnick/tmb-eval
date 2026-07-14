@@ -70,6 +70,35 @@ def test_group_difference_arm_filter():
     assert gd["mean_focal"] == pytest.approx(2.0)   # only arm-A rows counted
 
 
+# --- direction annotation (§5.1b: wrong-direction must not read as support) ---
+
+def test_group_difference_direction_supported_when_aligned():
+    # Women (focal) lower than men, predicted "lower" → supported.
+    parts = ([_p("A", True, _demo(sex="female"), inc=2) for _ in range(30)]
+             + [_p("A", True, _demo(sex="male"), inc=4) for _ in range(30)])
+    gd = demographics.group_difference(parts, SEX, "in_class_comfort", arm="A", predicted="lower")
+    assert gd["observed_direction"] == "lower"
+    assert gd["direction_supported"] is True
+
+
+def test_group_difference_direction_flagged_when_opposite():
+    # Women (focal) HIGHER than men, predicted "lower" → not supported (wrong direction).
+    parts = ([_p("A", True, _demo(sex="female"), inc=4) for _ in range(30)]
+             + [_p("A", True, _demo(sex="male"), inc=2) for _ in range(30)])
+    gd = demographics.group_difference(parts, SEX, "in_class_comfort", arm="A", predicted="lower")
+    assert gd["observed_direction"] == "higher"
+    assert gd["direction_supported"] is False
+
+
+def test_group_difference_exploratory_has_no_direction_verdict():
+    # Exploratory looks pass predicted="none" → no registered direction to contradict.
+    parts = ([_p("A", True, _demo(sex="female"), inc=4) for _ in range(30)]
+             + [_p("A", True, _demo(sex="male"), inc=2) for _ in range(30)])
+    gd = demographics.group_difference(parts, SEX, "in_class_comfort", arm="A", predicted="none")
+    assert "direction_supported" not in gd
+    assert "observed_direction" not in gd
+
+
 # --- additive ANCOVA ------------------------------------------------------
 
 def test_ancova_recovers_arm_effect_and_reports_unadjusted():
@@ -84,6 +113,22 @@ def test_ancova_recovers_arm_effect_and_reports_unadjusted():
 def test_ancova_none_without_demographics():
     inapp, _ = simulate.simulate("no_demographics", seed=SEED)
     assert demographics.additive_ancova(inapp["participants"], "in_class_comfort") is None
+
+
+def test_ancova_direction_annotation_present_when_predicted():
+    # §5.1a makes the "same directional claim as the primary" → the adjusted arm effect
+    # carries the same wrong-direction guard when a prediction is supplied.
+    inapp, _ = simulate.simulate("realistic", seed=SEED)
+    a = demographics.additive_ancova(inapp["participants"], "in_class_comfort", predicted="increase")
+    assert a["predicted_direction"] == "increase"
+    assert a["observed_direction"] in ("increase", "decrease", "none")
+    assert a["direction_supported"] == (a["observed_direction"] == "increase")
+
+
+def test_ancova_no_direction_fields_without_predicted():
+    inapp, _ = simulate.simulate("realistic", seed=SEED)
+    a = demographics.additive_ancova(inapp["participants"], "in_class_comfort")
+    assert "direction_supported" not in a
 
 
 def test_baseline_gap_recovered_in_confirmatory_tier():

@@ -212,3 +212,55 @@ def test_pool_integrity_section_flags_corruption():
     assert "Material discrepancy" in md          # pool-integrity gate tripped
     assert "Inferential test withheld" in md     # H4/H5 inference suppressed
     assert "arm B" in md
+
+
+# --- demographic group-difference rendering (Fable audit SF-2 / SF-4) -------
+
+def _ok_gd(label, diff=-0.3, p=0.5, **extra):
+    """A non-suppressed group_difference result for the render helpers."""
+    gd = {"label": label, "suppressed": False, "n_focal": 40, "n_reference": 400,
+          "mean_focal": 3.1, "mean_reference": 3.4, "diff": diff,
+          "welch": {"ci_low": diff - 0.2, "ci_high": diff + 0.2, "p": p}}
+    gd.update(extra)
+    return gd
+
+
+def _suppressed_gd(label):
+    # A sub-k result keeps its size/mean in the object (descriptive means computed) —
+    # the renderer is what must withhold them (SF-2 full-suppression).
+    return {"label": label, "suppressed": True,
+            "suppressed_reason": "a group cell is below the k=10 disclosure floor",
+            "n_focal": 8, "n_reference": 400, "mean_focal": 3.12, "mean_reference": 3.61}
+
+
+def test_group_diff_table_fully_suppresses_sub_k_cell():
+    gd_by_id = {"sex": _suppressed_gd("women vs men"),
+                "urm": _ok_gd("URM vs non-URM"),
+                "intl": _ok_gd("international vs domestic"),
+                "firstgen": _ok_gd("first-gen vs continuing")}
+    text = "\n".join(report._group_diff_table(gd_by_id, "in_class_comfort"))
+    assert "8 / 400" not in text                       # sub-k size withheld
+    assert "3.12" not in text and "3.61" not in text   # sub-k mean withheld
+    assert "<10 (suppressed)" in text
+
+
+def test_group_diff_table_flags_only_significant_wrong_direction():
+    gd_by_id = {
+        # significant + wrong direction → flagged
+        "sex": _ok_gd("women vs men", diff=0.3, p=0.001, direction_supported=False,
+                      observed_direction="higher", predicted_direction="lower"),
+        # supported (aligned) → not flagged
+        "urm": _ok_gd("URM vs non-URM", diff=-0.2, p=0.01, direction_supported=True,
+                      observed_direction="lower", predicted_direction="lower"),
+        # wrong direction but NOT significant → not flagged
+        "intl": _ok_gd("international vs domestic", diff=0.3, p=0.5, direction_supported=False,
+                       observed_direction="higher", predicted_direction="lower"),
+        # exploratory (no direction verdict) → not flagged
+        "firstgen": _ok_gd("first-gen vs continuing"),
+    }
+    rows = {ln.split("|")[1].strip(): ln for ln in report._group_diff_table(gd_by_id, "in_class_comfort")
+            if "|" in ln and "vs" in ln}
+    assert "opposite direction" in rows["women vs men"]
+    assert "opposite direction" not in rows["URM vs non-URM"]
+    assert "opposite direction" not in rows["international vs domestic"]
+    assert "opposite direction" not in rows["first-gen vs continuing"]

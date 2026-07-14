@@ -118,17 +118,21 @@ The macro *set* is identical across runs; inapplicable values render `--`.
 | `\tmbHthreeUnadjSubP` | `$<$0.0001` | H3 unadjusted p on the same subsample |
 | `\tmbBaselineSexDiff` | `-0.135` | baseline in-class comfort diff (focal − ref), sex; -- if suppressed / not conducted |
 | `\tmbBaselineSexP` | `0.2436` | baseline in-class comfort p, sex |
+| `\tmbBaselineSexDirSupported` | `true` | baseline direction matches prediction (focal lower), sex; -- if suppressed / not conducted |
 | `\tmbSatisSexDiff` | `0.064` | satisfaction diff (focal − ref), sex; -- if suppressed / not conducted |
 | `\tmbSatisSexP` | `0.4237` | satisfaction p, sex |
 | `\tmbBaselineUrmDiff` | `0.076` | baseline in-class comfort diff (focal − ref), urm; -- if suppressed / not conducted |
 | `\tmbBaselineUrmP` | `0.6187` | baseline in-class comfort p, urm |
+| `\tmbBaselineUrmDirSupported` | `false` | baseline direction matches prediction (focal lower), urm; -- if suppressed / not conducted |
 | `\tmbSatisUrmDiff` | `0.019` | satisfaction diff (focal − ref), urm; -- if suppressed / not conducted |
 | `\tmbSatisUrmP` | `0.8620` | satisfaction p, urm |
 | `\tmbBaselineIntlDiff` | `-0.124` | baseline in-class comfort diff (focal − ref), intl; -- if suppressed / not conducted |
 | `\tmbBaselineIntlP` | `0.4470` | baseline in-class comfort p, intl |
+| `\tmbBaselineIntlDirSupported` | `true` | baseline direction matches prediction (focal lower), intl; -- if suppressed / not conducted |
 | `\tmbSatisIntlDiff` | `-0.013` | satisfaction diff (focal − ref), intl; -- if suppressed / not conducted |
 | `\tmbSatisIntlP` | `0.9230` | satisfaction p, intl |
 | `\tmbBaselineFirstgenDiff` | `0.173` | baseline in-class comfort diff (focal − ref), firstgen; -- if suppressed / not conducted |
 | `\tmbBaselineFirstgenP` | `0.2486` | baseline in-class comfort p, firstgen |
+| `\tmbBaselineFirstgenDirSupported` | `false` | baseline direction matches prediction (focal lower), firstgen; -- if suppressed / not conducted |
 | `\tmbSatisFirstgenDiff` | `0.088` | satisfaction diff (focal − ref), firstgen; -- if suppressed / not conducted |
 | `\tmbSatisFirstgenP` | `0.4465` | satisfaction p, firstgen |

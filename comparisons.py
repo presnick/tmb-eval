@@ -112,6 +112,11 @@ def compare_h1(inapp: dict[str, Any]) -> dict[str, Any]:
     post = completer_values(inapp, "B", canonical.PEER_ITEM)
 
     welch = sp.welch_test(pre, post)
+    # Direction annotation (H1 predicts a *decrease*): a significant wrong-direction
+    # effect must not read like a supportive one — the same guard H2–H5 carry.
+    observed_direction = (
+        "increase" if welch["mean_diff"] > 0 else "decrease" if welch["mean_diff"] < 0 else "none"
+    )
 
     # Exact-0% sensitivity: re-run excluding literal 0% placements in both arms,
     # and report each arm's exact-0% rate (§5.3).
@@ -132,6 +137,8 @@ def compare_h1(inapp: dict[str, Any]) -> dict[str, Any]:
         "scale": "percent",
         "contrast": "tmb",
         "predicted_direction": "decrease",
+        "observed_direction": observed_direction,
+        "direction_supported": observed_direction == "decrease",
         "flag": decision_rule.OK,  # no floor rule — always reported
         "flag_reason": "no floor rule for a 0–100% estimate (§5.3)",
         "baseline_distribution": _describe_continuous(pre),
@@ -267,7 +274,7 @@ def run_demographic_confirmatory(
         if tmb_results[hid]["flag"] == decision_rule.CEILING:
             ancova[hid] = {"conducted": False, "reason": "ceiling", "item": spec["item"]}
             continue
-        res = demographics.additive_ancova(parts, spec["item"])
+        res = demographics.additive_ancova(parts, spec["item"], predicted=spec["predicted_direction"])
         ancova[hid] = (
             {"conducted": True, "hypothesis": spec["hypothesis"], **res} if res
             else {"conducted": False, "reason": "insufficient complete-case data",

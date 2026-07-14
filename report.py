@@ -125,6 +125,12 @@ def _render_h1(r: dict[str, Any], audit: _Audit) -> list[str]:
         f"- Post (arm B): mean **{_f(po['mean'],2)}** (SD {_f(po['sd'],2)}), n={po['n']}.",
         f"- **Welch mean difference (post − pre): {_f(w['mean_diff'],2)}**, "
         f"95% CI {_ci(w['ci_low'], w['ci_high'], 2)}, p={_pval(w['p'])} {m}",
+    ]
+    if r.get("direction_supported") is False and w["p"] < dr.ALPHA:
+        out.append(f"- ⚠ **Opposite direction**: observed **{r['observed_direction']}**, "
+                   f"predicted **{r['predicted_direction']}** — a significant effect "
+                   f"*against* H1, not support for it.")
+    out += [
         "",
         f"- **Exact-0% sensitivity** {ms}: exact-0% rate arm A = {_pct(s['exact_zero_rate_pre'])}, "
         f"arm B = {_pct(s['exact_zero_rate_post'])} "
@@ -335,16 +341,23 @@ _MODERATION_OMISSION_NOTE = (
 
 def _gd_diff_cell(gd: dict[str, Any], nd: int) -> str:
     """The difference cell for a group-difference row: suppressed marker, or the
-    focal − reference difference with its 95% CI and p."""
+    focal − reference difference with its 95% CI and p, plus a wrong-direction flag on
+    a *significant* priored contrast whose observed sign contradicts the prediction."""
     if gd["suppressed"]:
         return f"— suppressed ({gd['suppressed_reason']})"
     w = gd["welch"]
-    return f"{_f(gd['diff'], nd)} {_ci(w['ci_low'], w['ci_high'], nd)}, p={_pval(w['p'])}"
+    cell = f"{_f(gd['diff'], nd)} {_ci(w['ci_low'], w['ci_high'], nd)}, p={_pval(w['p'])}"
+    if gd.get("direction_supported") is False and w["p"] < dr.ALPHA:
+        cell += (f" ⚠ opposite direction (observed {gd['observed_direction']}, "
+                 f"predicted {gd['predicted_direction']})")
+    return cell
 
 
 def _group_diff_table(gd_by_id: dict[str, Any], item: str) -> list[str]:
     """A booktabs-free Markdown table over the four registered group contrasts for
-    one item. `gd_by_id` maps group id → `demographics.group_difference` result."""
+    one item. `gd_by_id` maps group id → `demographics.group_difference` result. A
+    below-k=10 cell is suppressed *in full* — its size and mean are withheld, not just
+    the test (§4.4/§5.1b/§6 disclosure floor)."""
     _, nd = _ITEM_LABEL[item]
     rows = [
         "| contrast | n (focal / ref) | mean (focal / ref) | difference focal − ref (95% CI), p |",
@@ -352,11 +365,12 @@ def _group_diff_table(gd_by_id: dict[str, Any], item: str) -> list[str]:
     ]
     for gid in ("sex", "urm", "intl", "firstgen"):
         gd = gd_by_id[gid]
-        mean_cell = f"{_f(gd['mean_focal'], nd)} / {_f(gd['mean_reference'], nd)}"
-        rows.append(
-            f"| {gd['label']} | {gd['n_focal']} / {gd['n_reference']} | "
-            f"{mean_cell} | {_gd_diff_cell(gd, nd)} |"
-        )
+        if gd["suppressed"]:
+            n_cell, mean_cell = "<10 (suppressed)", "—"
+        else:
+            n_cell = f"{gd['n_focal']} / {gd['n_reference']}"
+            mean_cell = f"{_f(gd['mean_focal'], nd)} / {_f(gd['mean_reference'], nd)}"
+        rows.append(f"| {gd['label']} | {n_cell} | {mean_cell} | {_gd_diff_cell(gd, nd)} |")
     return rows
 
 
@@ -396,9 +410,12 @@ def _render_demographic_confirmatory(results: dict[str, Any], audit: _Audit) -> 
             out.append(f"| {hyp} {label} | — | {reason} | — |")
             continue
         adj, un = a["adjusted"], a["unadjusted_subsample"]
+        adj_cell = f"{_f(adj['coef'], nd)} {_ci(adj['ci_low'], adj['ci_high'], nd)}, p={_pval(adj['p'])}"
+        if a.get("direction_supported") is False and adj["p"] < dr.ALPHA:
+            adj_cell += (f" ⚠ opposite direction (observed {a['observed_direction']}, "
+                         f"predicted {a['predicted_direction']})")
         out.append(
-            f"| {hyp} {label} | {a['n_A']} / {a['n_B']} | "
-            f"{_f(adj['coef'], nd)} {_ci(adj['ci_low'], adj['ci_high'], nd)}, p={_pval(adj['p'])} | "
+            f"| {hyp} {label} | {a['n_A']} / {a['n_B']} | {adj_cell} | "
             f"{_f(un['mean_diff'], nd)} {_ci(un['ci_low'], un['ci_high'], nd)}, p={_pval(un['p'])} |"
         )
     out.append("")

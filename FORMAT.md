@@ -188,8 +188,10 @@ Field contract (guaranteed by `sway_adapter`):
 
 **Completion ⇔ pool-inclusion (data-sharing contract).** Sway's post-survey is
 **forced-response**, and a referred user is flagged `completed: true` **if and only
-if** that user's responses are included in the returned aggregate pool. Two
-consequences the analysis relies on (pre-registration §5.4 / §5.6):
+if** that user's responses are included in the returned aggregate pool. `completed`
+means the student **answered the post-chat survey**, not merely finished the chat
+(confirmed with Sway 2026-07-14). Two consequences the analysis relies on
+(pre-registration §5.4 / §5.6):
 
 - Per arm, the number of `completed` flags **equals** that arm's pool `n` (each
   item). Arm is not in the flags; we recover it by joining `user_ref` to our own

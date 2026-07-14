@@ -119,6 +119,31 @@ def test_sway_baseline_integrity_flags_missing_item():
     assert any("in_class_comfort" in m for m in r["shortfalls"])
 
 
+def test_run_sway_suppresses_inference_on_material_integrity_failure():
+    # Corrupt a pool so completer count != pool n by more than the tolerance → the
+    # mechanized gate suppresses H4/H5 inference (null welch/mw), keeping descriptives.
+    inapp, sw = simulate.simulate("realistic", seed=20260703)
+    for pool in sw["post_sway_pools"]:
+        if pool["arm"] == "B" and pool["item"] == "out_of_class_seeking":
+            pool["counts"]["5"] += 25
+    r = sway.run_sway(inapp, sw)
+    for res in r.values():
+        assert res["integrity_failed"] is True
+        assert res["welch"] is None
+        assert res["mann_whitney"] is None
+        assert res["top_box_diff"] is not None      # descriptive retained
+
+
+def test_run_sway_off_by_one_within_tolerance_does_not_suppress():
+    # A single-record discrepancy is within the max(0.5%, 1 record) floor → no gate.
+    inapp, sw = simulate.simulate("realistic", seed=20260703)
+    for pool in sw["post_sway_pools"]:
+        if pool["arm"] == "B" and pool["item"] == "out_of_class_seeking":
+            pool["counts"]["5"] += 1
+    r = sway.run_sway(inapp, sw)
+    assert all(res["integrity_failed"] is False for res in r.values())
+
+
 # --- H4/H5 on fixtures ----------------------------------------------------
 
 def test_pooling_scenarios_flip_decision():

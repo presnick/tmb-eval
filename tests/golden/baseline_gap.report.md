@@ -21,6 +21,21 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 - **Exact-0% sensitivity** [a2]: exact-0% rate arm A = 1.8%, arm B = 2.3% (14 / 18 excluded).
   Sensitivity mean difference -6.77, 95% CI [-8.55, -4.98], p=<0.0001 — **agrees with** the primary.
 
+- Full distribution (decile bins) [a3]:
+
+| bin (%) | baseline (arm A) | post (arm B) |
+|---|---:|---:|
+| 0–9 | 20 | 35 |
+| 10–19 | 23 | 36 |
+| 20–29 | 54 | 85 |
+| 30–39 | 105 | 157 |
+| 40–49 | 151 | 172 |
+| 50–59 | 167 | 150 |
+| 60–69 | 141 | 83 |
+| 70–79 | 69 | 45 |
+| 80–89 | 39 | 19 |
+| 90–100 | 13 | 9 |
+
 ### H2 — in class comfort (1–5) · TMB effect (predicted **increase**) · flag: **ok**
 
 | group | 1 | 2 | 3 | 4 | 5 | n |
@@ -29,9 +44,10 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 | post — arm B (post-module) | 14 | 115 | 342 | 254 | 66 | 791 |
 
 - Baseline top-box: 6.8% (ceiling threshold 60.0%).
-- Top-box difference: 0.016 95% CI [-0.011, 0.042]; top-2-box: 0.075 95% CI [0.027, 0.122] [a3]
-- **Welch mean difference (post − pre): 0.196**, 95% CI [0.106, 0.286], p=<0.0001 [a4]
-- Mann–Whitney U robustness: p=<0.0001 [a5]
+- Top-box difference: 0.016 95% CI [-0.011, 0.042]; top-2-box: 0.075 95% CI [0.027, 0.122] [a4]
+- Group means: baseline **3.11** (SD 0.94), n=782; post **3.31** (SD 0.88), n=791.
+- **Welch mean difference (post − pre): 0.196**, 95% CI [0.106, 0.286], p=<0.0001 [a5]
+- Mann–Whitney U robustness: p=<0.0001 [a6]
 
 ### H3 — out of class seeking (1–5) · TMB effect (predicted **increase**) · flag: **ok**
 
@@ -41,9 +57,10 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 | post — arm B (post-module) | 7 | 73 | 292 | 313 | 106 | 791 |
 
 - Baseline top-box: 9.0% (ceiling threshold 60.0%).
-- Top-box difference: 0.044 95% CI [0.013, 0.076]; top-2-box: 0.109 95% CI [0.060, 0.158] [a6]
-- **Welch mean difference (post − pre): 0.230**, 95% CI [0.143, 0.317], p=<0.0001 [a7]
-- Mann–Whitney U robustness: p=<0.0001 [a8]
+- Top-box difference: 0.044 95% CI [0.013, 0.076]; top-2-box: 0.109 95% CI [0.060, 0.158] [a7]
+- Group means: baseline **3.32** (SD 0.89), n=782; post **3.55** (SD 0.87), n=791.
+- **Welch mean difference (post − pre): 0.230**, 95% CI [0.143, 0.317], p=<0.0001 [a8]
+- Mann–Whitney U robustness: p=<0.0001 [a9]
 
 ## Sway marginal effects — post-module baseline vs pooled post-Sway
 
@@ -55,12 +72,13 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 | post — post-Sway | 7 | 65 | 271 | 318 | 132 | 793 |
 
 - Baseline top-box: 10.1% (ceiling threshold 60.0%).
-- Top-box difference: 0.066 95% CI [0.024, 0.103]; top-2-box: 0.159 95% CI [0.099, 0.218] [a9]
-- **Welch mean difference (post − pre): 0.312**, 95% CI [0.202, 0.421], p=<0.0001 [a10]
-- Mann–Whitney U robustness: p=<0.0001 [a11]
-- Pooling decision: pooled A+B (invariance p=0.7595, gap=0.022 SD ≤ thresholds) [a12]
+- Top-box difference: 0.066 95% CI [0.024, 0.103]; top-2-box: 0.159 95% CI [0.099, 0.218] [a10]
+- Group means: baseline **3.32** (SD 0.92), n=397; post **3.63** (SD 0.88), n=793.
+- **Welch mean difference (post − pre): 0.312**, 95% CI [0.202, 0.421], p=<0.0001 [a11]
+- Mann–Whitney U robustness: p=<0.0001 [a12]
+- Pooling decision: pooled A+B (invariance not tripped: p=0.7595 ≥ 0.10 and gap=0.022 SD ≤ 0.1) [a13]
 - Baseline (arm-B Sway-completers) n=397; post-Sway n=793 (pools A, B); Sway completers=793.
-- Realized MDE: d=0.172 (threshold d=0.2) [a13]
+- Realized MDE: d=0.172 (threshold d=0.2) [a14]
 
 ### H5 — out of class seeking (1–5) · Sway marginal effect (predicted **increase**) · flag: **ok**
 
@@ -70,42 +88,43 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 | post — post-Sway | 4 | 74 | 250 | 365 | 100 | 793 |
 
 - Baseline top-box: 13.4% (ceiling threshold 60.0%).
-- Top-box difference: -0.007 95% CI [-0.050, 0.032]; top-2-box: 0.078 95% CI [0.018, 0.137] [a14]
-- **Welch mean difference (post − pre): 0.078**, 95% CI [-0.026, 0.182], p=0.1434 [a15]
-- Mann–Whitney U robustness: p=0.0850 [a16]
-- Pooling decision: pooled A+B (invariance p=0.4895, gap=0.049 SD ≤ thresholds) [a17]
+- Top-box difference: -0.007 95% CI [-0.050, 0.032]; top-2-box: 0.078 95% CI [0.018, 0.137] [a15]
+- Group means: baseline **3.53** (SD 0.87), n=397; post **3.61** (SD 0.84), n=793.
+- **Welch mean difference (post − pre): 0.078**, 95% CI [-0.026, 0.182], p=0.1434 [a16]
+- Mann–Whitney U robustness: p=0.0850 [a17]
+- Pooling decision: pooled A+B (invariance not tripped: p=0.4895 ≥ 0.10 and gap=0.049 SD ≤ 0.1) [a18]
 - Baseline (arm-B Sway-completers) n=397; post-Sway n=793 (pools A, B); Sway completers=793.
-- Realized MDE: d=0.172 (threshold d=0.2) [a18]
+- Realized MDE: d=0.172 (threshold d=0.2) [a19]
 
 ## Registered gating checks
 
 ### Completion-by-arm (gates the completers-only exclusion)
 
-- Arm A: 78.2% (782/1000); Arm B: 79.1% (791/1000); difference (A−B) -0.009 [a19]
+- Arm A: 78.2% (782/1000); Arm B: 79.1% (791/1000); difference (A−B) -0.9 pp [a20]
 - Material-gap trigger (5.0% abs): **not tripped**.
 
 ### In-app item integrity (forced-response completeness)
 
-- ✓ No item-level missingness among completers (as expected — items are forced-response). [a20]
+- ✓ No item-level missingness among completers (as expected — items are forced-response). [a21]
 
 ### Sway arm-invariance / pooling (gates H4–H5)
 
 - in class comfort: p=0.7595, gap=0.022 SD → **pool**.
 - out of class seeking: p=0.4895, gap=0.049 SD → **pool**.
 
-### Sway pool integrity (completion ⇔ pool-inclusion contract)
+### Sway pool integrity (gates H4–H5; completion ⇔ pool-inclusion contract)
 
-- ✓ Consistent: per arm the completer count matches each item's pool n (within 1.0% tolerance). [a21]
+- ✓ Consistent: per arm the completer count matches each item's pool n (tolerance max(0.5%, 1 record)). [a22]
 
 ### Sway-baseline integrity (arm-B in-app join)
 
-- ✓ No item-level missingness among the 397 baseline completers (forced-response). [a22]
+- ✓ No item-level missingness among the 397 baseline completers (forced-response). [a23]
 
 ## Secondary confirmatory — demographic (conditional on registrar release)
 
 ### §5.1a — Covariate-adjusted ATE (additive ANCOVA) + unadjusted companion
 
-*Additive model `outcome ~ arm + sex + race5 + intl + first_gen` (OLS, HC-robust SEs); the arm coefficient is the adjusted module effect (B − A), reported beside the unadjusted two-sample estimate on the **same** complete-case subsample. **Additive by design** — main effects only, no `arm × group` interaction. Same directional claim as the primary; precision/robustness, not a replacement, reported regardless of result. [a23]*
+*Additive model `outcome ~ arm + sex + race5 + intl + first_gen` (OLS, HC-robust SEs); the arm coefficient is the adjusted module effect (B − A), reported beside the unadjusted two-sample estimate on the **same** complete-case subsample. **Additive by design** — main effects only, no `arm × group` interaction. Same directional claim as the primary; precision/robustness, not a replacement, reported regardless of result. [a24]*
 
 | hypothesis | n (A / B) | adjusted ATE (95% CI), p | unadjusted, same subsample (95% CI), p |
 |---|---:|---|---|
@@ -115,7 +134,7 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 
 ### Baseline hypotheses — in-class comfort (1–5) at baseline (arm A completers)
 
-*Directional main-effect claim (conditional): women / URM / international / first-generation students start with **lower** baseline in-class comfort (estimand: arm A, untreated). Difference is focal − reference; a group cell below k=10 is suppressed. [a24]*
+*Directional main-effect claim (conditional): women / URM / international / first-generation students start with **lower** baseline in-class comfort (estimand: arm A, untreated). Difference is focal − reference; a group cell below k=10 is suppressed. [a25]*
 
 | contrast | n (focal / ref) | mean (focal / ref) | difference focal − ref (95% CI), p |
 |---|---:|---|---|
@@ -130,10 +149,10 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 
 ### Demographic coverage (completers)
 
-- Among **1573** completers: sex 97.9%, race 95.2%, international 97.6%, first-gen 94.9% coverage. [a25]
+- Among **1573** completers: sex 97.9%, race 95.2%, international 97.6%, first-gen 94.9% coverage. [a26]
 - race5 (completers): Asian 287, Black 80, Hispanic 109, Other/Multiple 186, White 836.
 
-### Satisfaction ("recommend") by group [a26]
+### Satisfaction ("recommend") by group [a27]
 
 *Powered group-level difference, no strong prior; non-confirmatory.*
 
@@ -144,7 +163,7 @@ Confirmatory analyses per the pre-registration (H1–H5 + two registered gating 
 | international vs domestic | 128 / 1408 | 3.953 / 3.933 | 0.021 [-0.131, 0.172], p=0.7884 |
 | first-gen vs continuing | 227 / 1265 | 4.018 / 3.911 | 0.107 [-0.004, 0.218], p=0.0587 |
 
-### Baseline differences — other constructs (arm A completers) [a27]
+### Baseline differences — other constructs (arm A completers) [a28]
 
 *The in-class-comfort baseline is the confirmatory claim (above); these two constructs are its exploratory companions.*
 
@@ -174,31 +193,32 @@ Each headline figure above cites a tag resolving here to its computation and dat
 
 - **[a1]** Welch t on peer_agreement (0–100), arm A vs arm B completers; stats_primitives.welch_test; data queries.sql:tmb_responses.
 - **[a2]** H1 exact-0% sensitivity: Welch re-run excluding exact-0% placements; comparisons.compare_h1.
-- **[a3]** Top-box/top-2-box difference (post − pre) with 95% Newcombe CI on in_class_comfort; stats_primitives.topbox_diff; data queries.sql:tmb_responses. Descriptive, no test.
-- **[a4]** Welch t on in_class_comfort; stats_primitives.welch_test; data queries.sql:tmb_responses.
-- **[a5]** Mann–Whitney U (two-sided) on in_class_comfort; stats_primitives.mann_whitney; data queries.sql:tmb_responses.
-- **[a6]** Top-box/top-2-box difference (post − pre) with 95% Newcombe CI on out_of_class_seeking; stats_primitives.topbox_diff; data queries.sql:tmb_responses. Descriptive, no test.
-- **[a7]** Welch t on out_of_class_seeking; stats_primitives.welch_test; data queries.sql:tmb_responses.
-- **[a8]** Mann–Whitney U (two-sided) on out_of_class_seeking; stats_primitives.mann_whitney; data queries.sql:tmb_responses.
-- **[a9]** Top-box/top-2-box difference (post − pre) with 95% Newcombe CI on in_class_comfort; stats_primitives.topbox_diff; data sway-return-1 pools (via sway_adapter). Descriptive, no test.
-- **[a10]** Welch t on in_class_comfort; stats_primitives.welch_test; data sway-return-1 pools (via sway_adapter).
-- **[a11]** Mann–Whitney U (two-sided) on in_class_comfort; stats_primitives.mann_whitney; data sway-return-1 pools (via sway_adapter).
-- **[a12]** Arm-invariance check (Welch on the two post-Sway pools) + pooling gate; sway.arm_invariance_check; data sway-return-1 pools (via sway_adapter).
-- **[a13]** Realized MDE (Cohen's d) for the two-sample comparison at α=0.05 two-sided, 80% power; pipeline.realized_mde.
-- **[a14]** Top-box/top-2-box difference (post − pre) with 95% Newcombe CI on out_of_class_seeking; stats_primitives.topbox_diff; data sway-return-1 pools (via sway_adapter). Descriptive, no test.
-- **[a15]** Welch t on out_of_class_seeking; stats_primitives.welch_test; data sway-return-1 pools (via sway_adapter).
-- **[a16]** Mann–Whitney U (two-sided) on out_of_class_seeking; stats_primitives.mann_whitney; data sway-return-1 pools (via sway_adapter).
-- **[a17]** Arm-invariance check (Welch on the two post-Sway pools) + pooling gate; sway.arm_invariance_check; data sway-return-1 pools (via sway_adapter).
-- **[a18]** Realized MDE (Cohen's d) for the two-sample comparison at α=0.05 two-sided, 80% power; pipeline.realized_mde.
-- **[a19]** Completion rate among starters, per arm; attrition.completion_by_arm; data queries.sql:starter_counts.
-- **[a20]** In-app completer vs non-null count, per arm × item; forced-response means 0 expected; pipeline.inapp_integrity_check.
-- **[a21]** Sway completion ⇔ pool-inclusion check: per-arm completer count vs pool n (each item) + cross-item equality; sway.pool_integrity_check.
-- **[a22]** Sway-baseline (arm-B ∩ Sway-completer) non-null vs eligible count, per item; sway.sway_baseline_integrity.
-- **[a23]** Additive ANCOVA (outcome ~ arm + sex + race5 + intl + first_gen; OLS, HC1 robust SEs); arm coefficient = adjusted ATE (B − A), beside the unadjusted Welch on the same complete-case subsample; demographics.additive_ancova. Secondary confirmatory, conditional (§5.1a).
-- **[a24]** Baseline group-difference contrasts on in-class comfort among arm-A completers (estimand: untreated baseline); focal − reference Welch mean difference; demographics.group_difference. Secondary confirmatory, conditional; k=10 small-cell suppression (§5 / §6).
-- **[a25]** Per-field demographic coverage among completers (complete-case denominators) + k-anon-suppressed race5 breakdown; demographics.coverage. Conditional, non-confirmatory (§5.7).
-- **[a26]** Differential satisfaction ('recommend') by demographic group (both arms); focal − reference Welch mean difference; demographics.group_difference. Exploratory, non-confirmatory (§5.7).
-- **[a27]** Baseline (arm-A completer) group differences on the two non-confirmatory constructs (expected peer agreement, out-of-class seeking); demographics.group_difference. Exploratory (§5.7).
+- **[a3]** Decile-binned distribution of the 0–100 estimate, arm A vs arm B completers; comparisons._bin_percent; data queries.sql:tmb_responses.
+- **[a4]** Top-box/top-2-box difference (post − pre) with 95% Newcombe CI on in_class_comfort; stats_primitives.topbox_diff; data queries.sql:tmb_responses. Descriptive, no test.
+- **[a5]** Welch t on in_class_comfort; stats_primitives.welch_test; data queries.sql:tmb_responses.
+- **[a6]** Mann–Whitney U (two-sided) on in_class_comfort; stats_primitives.mann_whitney; data queries.sql:tmb_responses.
+- **[a7]** Top-box/top-2-box difference (post − pre) with 95% Newcombe CI on out_of_class_seeking; stats_primitives.topbox_diff; data queries.sql:tmb_responses. Descriptive, no test.
+- **[a8]** Welch t on out_of_class_seeking; stats_primitives.welch_test; data queries.sql:tmb_responses.
+- **[a9]** Mann–Whitney U (two-sided) on out_of_class_seeking; stats_primitives.mann_whitney; data queries.sql:tmb_responses.
+- **[a10]** Top-box/top-2-box difference (post − pre) with 95% Newcombe CI on in_class_comfort; stats_primitives.topbox_diff; baseline in-app arm-B (queries.sql:tmb_responses); post sway-return-1 pools (via sway_adapter). Descriptive, no test.
+- **[a11]** Welch t on in_class_comfort; stats_primitives.welch_test; baseline in-app arm-B (queries.sql:tmb_responses); post sway-return-1 pools (via sway_adapter).
+- **[a12]** Mann–Whitney U (two-sided) on in_class_comfort; stats_primitives.mann_whitney; baseline in-app arm-B (queries.sql:tmb_responses); post sway-return-1 pools (via sway_adapter).
+- **[a13]** Arm-invariance check (Welch on the two post-Sway pools) + pooling gate; sway.arm_invariance_check; data sway-return-1 pools (via sway_adapter).
+- **[a14]** Realized MDE (Cohen's d) for the two-sample comparison at α=0.05 two-sided, 80% power; pipeline.realized_mde.
+- **[a15]** Top-box/top-2-box difference (post − pre) with 95% Newcombe CI on out_of_class_seeking; stats_primitives.topbox_diff; baseline in-app arm-B (queries.sql:tmb_responses); post sway-return-1 pools (via sway_adapter). Descriptive, no test.
+- **[a16]** Welch t on out_of_class_seeking; stats_primitives.welch_test; baseline in-app arm-B (queries.sql:tmb_responses); post sway-return-1 pools (via sway_adapter).
+- **[a17]** Mann–Whitney U (two-sided) on out_of_class_seeking; stats_primitives.mann_whitney; baseline in-app arm-B (queries.sql:tmb_responses); post sway-return-1 pools (via sway_adapter).
+- **[a18]** Arm-invariance check (Welch on the two post-Sway pools) + pooling gate; sway.arm_invariance_check; data sway-return-1 pools (via sway_adapter).
+- **[a19]** Realized MDE (Cohen's d) for the two-sample comparison at α=0.05 two-sided, 80% power; pipeline.realized_mde.
+- **[a20]** Completion rate among starters, per arm; attrition.completion_by_arm; data queries.sql:starter_counts.
+- **[a21]** In-app completer vs non-null count, per arm × item; forced-response means 0 expected; pipeline.inapp_integrity_check.
+- **[a22]** Sway completion ⇔ pool-inclusion check: per-arm completer count vs pool n (each item) + cross-item equality; sway.pool_integrity_check.
+- **[a23]** Sway-baseline (arm-B ∩ Sway-completer) non-null vs eligible count, per item; sway.sway_baseline_integrity.
+- **[a24]** Additive ANCOVA (outcome ~ arm + sex + race5 + intl + first_gen; OLS, HC1 robust SEs); arm coefficient = adjusted ATE (B − A), beside the unadjusted Welch on the same complete-case subsample; demographics.additive_ancova. Secondary confirmatory, conditional (§5.1a).
+- **[a25]** Baseline group-difference contrasts on in-class comfort among arm-A completers (estimand: untreated baseline); focal − reference Welch mean difference; demographics.group_difference. Secondary confirmatory, conditional; k=10 small-cell suppression (§5 / §6).
+- **[a26]** Per-field demographic coverage among completers (complete-case denominators) + k-anon-suppressed race5 breakdown; demographics.coverage. Conditional, non-confirmatory (§5.7).
+- **[a27]** Differential satisfaction ('recommend') by demographic group (both arms); focal − reference Welch mean difference; demographics.group_difference. Exploratory, non-confirmatory (§5.7).
+- **[a28]** Baseline (arm-A completer) group differences on the two non-confirmatory constructs (expected peer agreement, out-of-class seeking); demographics.group_difference. Exploratory (§5.7).
 
 ---
 

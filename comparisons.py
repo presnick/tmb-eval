@@ -74,6 +74,21 @@ def _likert_counts(values: list[int]) -> dict[str, int]:
     return counts
 
 
+_PERCENT_BIN_LABELS = (
+    "0–9", "10–19", "20–29", "30–39", "40–49",
+    "50–59", "60–69", "70–79", "80–89", "90–100",
+)
+
+
+def _bin_percent(values: list[int]) -> dict[str, int]:
+    """Decile-bin 0–100 estimates for a full distribution table (§5.3 / H1). The last
+    bin is closed on the right so an exact 100 lands in 90–100."""
+    counts = {label: 0 for label in _PERCENT_BIN_LABELS}
+    for v in values:
+        counts[_PERCENT_BIN_LABELS[min(int(v) // 10, 9)]] += 1
+    return counts
+
+
 def _describe_continuous(values: list[int]) -> dict[str, float]:
     arr = np.asarray(values, dtype=float)
     return {
@@ -121,6 +136,9 @@ def compare_h1(inapp: dict[str, Any]) -> dict[str, Any]:
         "flag_reason": "no floor rule for a 0–100% estimate (§5.3)",
         "baseline_distribution": _describe_continuous(pre),
         "post_distribution": _describe_continuous(post),
+        # Full binned distribution (§5.3 "full distribution", not just the summary).
+        "baseline_bins": _bin_percent(pre),
+        "post_bins": _bin_percent(post),
         "welch": welch,
         "sensitivity_exclude_zero": sensitivity,
     }
@@ -147,7 +165,7 @@ def compare_engagement(
     Mann–Whitney U.
     """
     baseline_top_box = decision_rule.top_box_proportion(pre)
-    flag = decision_rule.CEILING if baseline_top_box >= decision_rule.CEILING_THRESHOLD else decision_rule.OK
+    flag = decision_rule.ceiling_flag(pre)  # single source of truth for the ceiling rule
 
     result: dict[str, Any] = {
         "id": hid,
@@ -166,8 +184,26 @@ def compare_engagement(
         "mann_whitney": None,
     }
     if flag == decision_rule.OK:
-        result["welch"] = sp.welch_test(pre, post)
-        result["mann_whitney"] = sp.mann_whitney(pre, post)
+        welch = sp.welch_test(pre, post)
+        mw = sp.mann_whitney(pre, post)
+        result["welch"] = welch
+        result["mann_whitney"] = mw
+        # MW soft-downgrade (§5.1): a Welch-significant result the rank-based M–W does
+        # not corroborate is scaling-sensitive → suggestive, not confirmatory.
+        # Deterministic from the two p-values (both still reported) → no new DOF.
+        alpha = decision_rule.ALPHA
+        if welch["p"] >= alpha:
+            result["robustness"] = "not_significant"
+        elif mw["p"] >= alpha:
+            result["robustness"] = "scaling_sensitive"
+        else:
+            result["robustness"] = "confirmatory"
+        # Direction annotation: a significant *wrong-direction* effect must not read
+        # like a supportive one. Compare the observed sign to the registered prediction.
+        diff = welch["mean_diff"]  # post - pre
+        observed = "increase" if diff > 0 else "decrease" if diff < 0 else "none"
+        result["observed_direction"] = observed
+        result["direction_supported"] = (observed == predicted_direction)
     else:
         result["ceiling_note"] = (
             f"Baseline top-box {baseline_top_box:.2f} ≥ {decision_rule.CEILING_THRESHOLD:.2f}: "

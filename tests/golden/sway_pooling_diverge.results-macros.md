@@ -16,6 +16,8 @@ The macro *set* is identical across runs; inapplicable values render `--`.
 | `\tmbHoneNpost` | `229` | H1 n, arm B completers |
 | `\tmbHoneMeanPre` | `49.93` | H1 arm-A baseline mean |
 | `\tmbHoneMeanPost` | `46.64` | H1 arm-B post mean |
+| `\tmbHoneSDPre` | `19.01` | H1 arm-A baseline SD |
+| `\tmbHoneSDPost` | `18.95` | H1 arm-B post SD |
 | `\tmbHoneSensDiff` | `-2.68` | H1 exact-0% sensitivity mean difference |
 | `\tmbHoneSensP` | `0.1105` | H1 sensitivity p |
 | `\tmbHoneZeroPctPre` | `1.3` | H1 exact-0% rate, arm A (%) |
@@ -26,6 +28,10 @@ The macro *set* is identical across runs; inapplicable values render `--`.
 | `\tmbHtwoCIhigh` | `0.440` | H2 95% CI upper |
 | `\tmbHtwoP` | `0.0004` | H2 Welch p; -- if ceiling |
 | `\tmbHtwoMWp` | `0.0002` | H2 Mann–Whitney p; -- if ceiling |
+| `\tmbHtwoMeanPre` | `3.27` | H2 baseline mean; -- if ceiling |
+| `\tmbHtwoMeanPost` | `3.55` | H2 post mean; -- if ceiling |
+| `\tmbHtwoSDPre` | `0.84` | H2 baseline SD; -- if ceiling |
+| `\tmbHtwoSDPost` | `0.88` | H2 post SD; -- if ceiling |
 | `\tmbHtwoTopBoxDiff` | `0.063` | H2 top-box proportion difference (post − pre) |
 | `\tmbHtwoTopBoxCIlow` | `0.009` | H2 top-box CI lower |
 | `\tmbHtwoTopBoxCIhigh` | `0.119` | H2 top-box CI upper |
@@ -34,8 +40,12 @@ The macro *set* is identical across runs; inapplicable values render `--`.
 | `\tmbHthreeDiff` | `0.336` | H3 mean difference (post − pre); -- if ceiling |
 | `\tmbHthreeCIlow` | `0.182` | H3 95% CI lower |
 | `\tmbHthreeCIhigh` | `0.489` | H3 95% CI upper |
-| `\tmbHthreeP` | `<0.0001` | H3 Welch p; -- if ceiling |
-| `\tmbHthreeMWp` | `<0.0001` | H3 Mann–Whitney p; -- if ceiling |
+| `\tmbHthreeP` | `$<$0.0001` | H3 Welch p; -- if ceiling |
+| `\tmbHthreeMWp` | `$<$0.0001` | H3 Mann–Whitney p; -- if ceiling |
+| `\tmbHthreeMeanPre` | `3.26` | H3 baseline mean; -- if ceiling |
+| `\tmbHthreeMeanPost` | `3.60` | H3 post mean; -- if ceiling |
+| `\tmbHthreeSDPre` | `0.89` | H3 baseline SD; -- if ceiling |
+| `\tmbHthreeSDPost` | `0.80` | H3 post SD; -- if ceiling |
 | `\tmbHthreeTopBoxDiff` | `0.037` | H3 top-box proportion difference (post − pre) |
 | `\tmbHthreeTopBoxCIlow` | `-0.018` | H3 top-box CI lower |
 | `\tmbHthreeTopBoxCIhigh` | `0.093` | H3 top-box CI upper |
@@ -44,8 +54,12 @@ The macro *set* is identical across runs; inapplicable values render `--`.
 | `\tmbHfourDiff` | `0.604` | H4 mean difference (post − pre); -- if ceiling |
 | `\tmbHfourCIlow` | `0.409` | H4 95% CI lower |
 | `\tmbHfourCIhigh` | `0.800` | H4 95% CI upper |
-| `\tmbHfourP` | `<0.0001` | H4 Welch p; -- if ceiling |
-| `\tmbHfourMWp` | `<0.0001` | H4 Mann–Whitney p; -- if ceiling |
+| `\tmbHfourP` | `$<$0.0001` | H4 Welch p; -- if ceiling |
+| `\tmbHfourMWp` | `$<$0.0001` | H4 Mann–Whitney p; -- if ceiling |
+| `\tmbHfourMeanPre` | `3.54` | H4 baseline mean; -- if ceiling |
+| `\tmbHfourMeanPost` | `4.14` | H4 post mean; -- if ceiling |
+| `\tmbHfourSDPre` | `0.89` | H4 baseline SD; -- if ceiling |
+| `\tmbHfourSDPost` | `0.77` | H4 post SD; -- if ceiling |
 | `\tmbHfourTopBoxDiff` | `0.209` | H4 top-box proportion difference (post − pre) |
 | `\tmbHfourTopBoxCIlow` | `0.109` | H4 top-box CI lower |
 | `\tmbHfourTopBoxCIhigh` | `0.304` | H4 top-box CI upper |
@@ -58,8 +72,12 @@ The macro *set* is identical across runs; inapplicable values render `--`.
 | `\tmbHfiveDiff` | `0.439` | H5 mean difference (post − pre); -- if ceiling |
 | `\tmbHfiveCIlow` | `0.254` | H5 95% CI lower |
 | `\tmbHfiveCIhigh` | `0.624` | H5 95% CI upper |
-| `\tmbHfiveP` | `<0.0001` | H5 Welch p; -- if ceiling |
-| `\tmbHfiveMWp` | `<0.0001` | H5 Mann–Whitney p; -- if ceiling |
+| `\tmbHfiveP` | `$<$0.0001` | H5 Welch p; -- if ceiling |
+| `\tmbHfiveMWp` | `$<$0.0001` | H5 Mann–Whitney p; -- if ceiling |
+| `\tmbHfiveMeanPre` | `3.59` | H5 baseline mean; -- if ceiling |
+| `\tmbHfiveMeanPost` | `4.03` | H5 post mean; -- if ceiling |
+| `\tmbHfiveSDPre` | `0.81` | H5 baseline SD; -- if ceiling |
+| `\tmbHfiveSDPost` | `0.75` | H5 post SD; -- if ceiling |
 | `\tmbHfiveTopBoxDiff` | `0.151` | H5 top-box proportion difference (post − pre) |
 | `\tmbHfiveTopBoxCIlow` | `0.056` | H5 top-box CI lower |
 | `\tmbHfiveTopBoxCIhigh` | `0.243` | H5 top-box CI upper |
@@ -95,9 +113,9 @@ The macro *set* is identical across runs; inapplicable values render `--`.
 | `\tmbHthreeAdjDiff` | `0.364` | H3 adjusted ATE (ANCOVA arm coef); -- if not conducted |
 | `\tmbHthreeAdjCIlow` | `0.203` | H3 adjusted ATE 95% CI lower |
 | `\tmbHthreeAdjCIhigh` | `0.524` | H3 adjusted ATE 95% CI upper |
-| `\tmbHthreeAdjP` | `<0.0001` | H3 adjusted ATE p |
+| `\tmbHthreeAdjP` | `$<$0.0001` | H3 adjusted ATE p |
 | `\tmbHthreeUnadjSubDiff` | `0.374` | H3 unadjusted diff on the same subsample |
-| `\tmbHthreeUnadjSubP` | `<0.0001` | H3 unadjusted p on the same subsample |
+| `\tmbHthreeUnadjSubP` | `$<$0.0001` | H3 unadjusted p on the same subsample |
 | `\tmbBaselineSexDiff` | `-0.135` | baseline in-class comfort diff (focal − ref), sex; -- if suppressed / not conducted |
 | `\tmbBaselineSexP` | `0.2436` | baseline in-class comfort p, sex |
 | `\tmbSatisSexDiff` | `0.064` | satisfaction diff (focal − ref), sex; -- if suppressed / not conducted |

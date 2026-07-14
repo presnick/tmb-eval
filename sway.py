@@ -71,9 +71,13 @@ def _sway_completer_refs(sway: dict[str, Any]) -> set[str]:
     return {f["user_ref"] for f in sway["completion_flags"] if f["completed"]}
 
 
-# Tolerance (fraction) for incidental completer/pool discrepancies before the
-# integrity check flags a probable export/join error (pre-registration §5.6).
-INTEGRITY_TOLERANCE = 0.01
+# Tolerance for incidental completer/pool discrepancies before the integrity check
+# flags a probable export/join error (pre-registration §5.6; PRE-REG-UPDATES #4).
+# The allowed slack is max(0.5%, 1 record): the fraction tightens the old ≤1%, and the
+# absolute 1-record floor keeps a benign off-by-one on a *small* pool (low Sway uptake)
+# from tripping the gate.
+INTEGRITY_TOLERANCE = 0.005      # 0.5%
+INTEGRITY_ABS_FLOOR = 1          # at least 1 record of slack, always
 
 
 def pool_integrity_check(inapp: dict[str, Any], sway: dict[str, Any]) -> dict[str, Any]:
@@ -97,8 +101,8 @@ def pool_integrity_check(inapp: dict[str, Any], sway: dict[str, Any]) -> dict[st
             unknown += 1
 
     def _off(a: int, b: int) -> bool:
-        denom = max(a, b, 1)
-        return abs(a - b) / denom > INTEGRITY_TOLERANCE
+        # Material iff the gap exceeds BOTH the fractional and the absolute-floor slack.
+        return abs(a - b) > max(INTEGRITY_ABS_FLOOR, INTEGRITY_TOLERANCE * max(a, b))
 
     per_arm: dict[str, Any] = {}
     mismatches: list[str] = []
@@ -122,6 +126,7 @@ def pool_integrity_check(inapp: dict[str, Any], sway: dict[str, Any]) -> dict[st
         "per_arm": per_arm,
         "mismatches": mismatches,
         "tolerance": INTEGRITY_TOLERANCE,
+        "abs_floor": INTEGRITY_ABS_FLOOR,
     }
 
 
@@ -268,7 +273,24 @@ def compare_sway(inapp: dict[str, Any], sway: dict[str, Any], spec: dict[str, st
 
 
 def run_sway(inapp: dict[str, Any], sway: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Run H4–H5 against validated canonical objects. Returns {id: result}."""
+    """Run H4–H5 against validated canonical objects. Returns {id: result}.
+
+    Mechanized pool-integrity gate (§5.6): a **material** discrepancy in the
+    completion ⇔ pool-inclusion contract impugns the whole Sway return, so on failure
+    we suppress the inferential outputs for **all** H4/H5 (null `welch`/`mann_whitney`,
+    `integrity_failed=True`), mirroring the ceiling branch — descriptive distributions
+    still render. The default is all-of-Sway, not per-contrast."""
     canonical.validate_inapp(inapp)
     canonical.validate_sway(sway)
-    return {spec["id"]: compare_sway(inapp, sway, spec) for spec in SWAY_HYPOTHESES}
+    integrity = pool_integrity_check(inapp, sway)
+    results = {spec["id"]: compare_sway(inapp, sway, spec) for spec in SWAY_HYPOTHESES}
+    for r in results.values():
+        r["integrity_failed"] = not integrity["ok"]
+        if not integrity["ok"]:
+            # Suppress inference until the discrepancy is resolved; keep descriptives.
+            r["welch"] = None
+            r["mann_whitney"] = None
+            r.pop("robustness", None)
+            r.pop("observed_direction", None)
+            r.pop("direction_supported", None)
+    return results

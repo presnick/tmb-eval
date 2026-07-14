@@ -176,7 +176,6 @@ class ScenarioParams:
     in_class: LikertItem
     out_of_class: LikertItem
     post_sway: SwayPost
-    n_A_ratio: float = 0.5                    # share of starters in arm A (1:1 default)
     with_demographics: bool = True            # emit the registrar-demographic join
     satisfaction_mean: float = SIM_SATISFACTION_MEAN
     # Latent shift applied to female in-class-comfort in BOTH arms → a recoverable
@@ -228,7 +227,10 @@ def _scenarios() -> dict[str, ScenarioParams]:
             post_sway=SwayPost(in_class_A=3.5, in_class_B=3.5, out_A=4.9, out_B=4.9, sd=0.7),
         ),
         "sway_pooling_equal": ScenarioParams(
-            n=DEFAULT_N,
+            # Larger n so the pool branch is robustly exercised: at DEFAULT_N the equal
+            # pools land near the 0.1-SD invariance threshold and pool only by luck of
+            # seed; a bigger pool shrinks the sampling gap so the decision is stable.
+            n=3000,
             completion_rate={"A": 0.80, "B": 0.80},
             sway_completion_rate=0.6,
             peer=PeerItem(mean_A=50.0, mean_B=48.0),

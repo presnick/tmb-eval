@@ -56,7 +56,9 @@ def _num(x: Any, nd: int = 3) -> str:
 def _pval(p: Any) -> str:
     if p is None or (isinstance(p, float) and math.isnan(p)):
         return PLACEHOLDER
-    return "<0.0001" if p < 0.0001 else f"{p:.4f}"
+    # Emit a math-mode `<` so it renders as "<" (not "¡") under default OT1 text mode
+    # when the macro body is dropped into running text.
+    return "$<$0.0001" if p < 0.0001 else f"{p:.4f}"
 
 
 def _pct(x: Any, nd: int = 1) -> str:
@@ -100,6 +102,8 @@ def build_macros(results: dict[str, Any]) -> _Macros:
     m.add("H1", "HoneNpost", str(w["n_post"]), "H1 n, arm B completers")
     m.add("H1", "HoneMeanPre", _num(w["mean_pre"], 2), "H1 arm-A baseline mean")
     m.add("H1", "HoneMeanPost", _num(w["mean_post"], 2), "H1 arm-B post mean")
+    m.add("H1", "HoneSDPre", _num(w["sd_pre"], 2), "H1 arm-A baseline SD")
+    m.add("H1", "HoneSDPost", _num(w["sd_post"], 2), "H1 arm-B post SD")
     m.add("H1", "HoneSensDiff", _num(s["welch"]["mean_diff"] if s["welch"] else None, 2),
           "H1 exact-0% sensitivity mean difference")
     m.add("H1", "HoneSensP", _pval(s["welch"]["p"] if s["welch"] else None), "H1 sensitivity p")
@@ -119,6 +123,10 @@ def build_macros(results: dict[str, Any]) -> _Macros:
         m.add(gid, f"{inf}CIhigh", _num(w["ci_high"]) if w else PLACEHOLDER, f"{gid} 95% CI upper")
         m.add(gid, f"{inf}P", _pval(w["p"]) if w else PLACEHOLDER, f"{gid} Welch p; -- if ceiling")
         m.add(gid, f"{inf}MWp", _pval(mw["p"]) if mw else PLACEHOLDER, f"{gid} Mann–Whitney p; -- if ceiling")
+        m.add(gid, f"{inf}MeanPre", _num(w["mean_pre"], 2) if w else PLACEHOLDER, f"{gid} baseline mean; -- if ceiling")
+        m.add(gid, f"{inf}MeanPost", _num(w["mean_post"], 2) if w else PLACEHOLDER, f"{gid} post mean; -- if ceiling")
+        m.add(gid, f"{inf}SDPre", _num(w["sd_pre"], 2) if w else PLACEHOLDER, f"{gid} baseline SD; -- if ceiling")
+        m.add(gid, f"{inf}SDPost", _num(w["sd_post"], 2) if w else PLACEHOLDER, f"{gid} post SD; -- if ceiling")
         m.add(gid, f"{inf}TopBoxDiff", _num(r["top_box_diff"]["top_box"]["diff"]),
               f"{gid} top-box proportion difference (post − pre)")
         m.add(gid, f"{inf}TopBoxCIlow", _num(r["top_box_diff"]["top_box"]["ci_low"]), f"{gid} top-box CI lower")

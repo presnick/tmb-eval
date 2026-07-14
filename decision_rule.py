@@ -25,6 +25,9 @@ import canonical
 
 CEILING_THRESHOLD = 0.60
 
+# Two-sided significance level for the confirmatory tests (§5.1 / §5.3).
+ALPHA = 0.05
+
 CEILING = "ceiling"
 OK = "ok"
 

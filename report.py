@@ -137,16 +137,36 @@ def _render_h1(r: dict[str, Any], audit: _Audit) -> list[str]:
             f"  Sensitivity mean difference {_f(sw['mean_diff'],2)}, 95% CI "
             f"{_ci(sw['ci_low'], sw['ci_high'], 2)}, p={_pval(sw['p'])} — **{agree}** the primary."
         )
+
+    # Full binned distribution (§5.3) — not just the 5-number summary above.
+    mb = audit.mark("Decile-binned distribution of the 0–100 estimate, arm A vs arm B "
+                    f"completers; comparisons._bin_percent; data {_Q_TMB}.")
+    bb, pb = r["baseline_bins"], r["post_bins"]
+    out += [
+        "",
+        f"- Full distribution (decile bins) {mb}:",
+        "",
+        "| bin (%) | baseline (arm A) | post (arm B) |",
+        "|---|---:|---:|",
+    ]
+    out += [f"| {label} | {bb[label]} | {pb[label]} |" for label in bb]
     out.append("")
     return out
 
 
 def _render_engagement(r: dict[str, Any], audit: _Audit, *, source: str) -> list[str]:
-    title_dir = "increase"
+    title_dir = r["predicted_direction"]
     head = (f"{r['hypothesis']} — {r['item'].replace('_', ' ')} (1–5) · "
             f"{'Sway marginal' if r['contrast'] == 'sway-marginal' else 'TMB'} effect "
             f"(predicted **{title_dir}**) · flag: **{r['flag']}**")
     out = [f"### {head}", ""]
+
+    # Provenance: the TMB contrast is entirely in-app; the Sway-marginal contrast is
+    # MIXED — its baseline reads in-app arm-B data, only its post side is Sway pools.
+    if r["contrast"] == "sway-marginal":
+        prov = f"baseline in-app arm-B ({_Q_TMB}); post {source}"
+    else:
+        prov = f"data {source}"
 
     if r["flag"] == dr.CEILING:
         out += [f"*{r['ceiling_note']}*", ""]
@@ -155,22 +175,36 @@ def _render_engagement(r: dict[str, Any], audit: _Audit, *, source: str) -> list
     tb = r["top_box_diff"]["top_box"]
     t2 = r["top_box_diff"]["top_2_box"]
     mtb = audit.mark(f"Top-box/top-2-box difference (post − pre) with 95% Newcombe CI "
-                     f"on {r['item']}; stats_primitives.topbox_diff; data {source}. Descriptive, no test.")
+                     f"on {r['item']}; stats_primitives.topbox_diff; {prov}. Descriptive, no test.")
     out += [
         f"- Baseline top-box: {_pct(r['baseline_top_box'])} "
         f"(ceiling threshold {_pct(dr.CEILING_THRESHOLD)}).",
         f"- Top-box difference: {_f(tb['diff'])} 95% CI {_ci(tb['ci_low'], tb['ci_high'])}; "
         f"top-2-box: {_f(t2['diff'])} 95% CI {_ci(t2['ci_low'], t2['ci_high'])} {mtb}",
     ]
-    if r["flag"] == dr.OK:
+    if r.get("integrity_failed"):
+        out.append("- **Inferential test withheld** — the Sway pool-integrity check "
+                   "failed materially (see gating); descriptive distributions only until "
+                   "the discrepancy is resolved. If irreconcilable, H4/H5 are not "
+                   "conducted (§5.6).")
+    elif r["flag"] == dr.OK:
         w, mw = r["welch"], r["mann_whitney"]
-        mwe = audit.mark(f"Welch t on {r['item']}; stats_primitives.welch_test; data {source}.")
-        mmw = audit.mark(f"Mann–Whitney U (two-sided) on {r['item']}; stats_primitives.mann_whitney; data {source}.")
+        mwe = audit.mark(f"Welch t on {r['item']}; stats_primitives.welch_test; {prov}.")
+        mmw = audit.mark(f"Mann–Whitney U (two-sided) on {r['item']}; stats_primitives.mann_whitney; {prov}.")
         out += [
+            f"- Group means: baseline **{_f(w['mean_pre'],2)}** (SD {_f(w['sd_pre'],2)}), n={w['n_pre']}; "
+            f"post **{_f(w['mean_post'],2)}** (SD {_f(w['sd_post'],2)}), n={w['n_post']}.",
             f"- **Welch mean difference (post − pre): {_f(w['mean_diff'])}**, "
             f"95% CI {_ci(w['ci_low'], w['ci_high'])}, p={_pval(w['p'])} {mwe}",
             f"- Mann–Whitney U robustness: p={_pval(mw['p'])} {mmw}",
         ]
+        if r["robustness"] == "scaling_sensitive":
+            out.append("- **Scaling-sensitive**: Welch significant but Mann–Whitney not "
+                       "(p ≥ 0.05) → suggestive, not confirmatory (§5.1).")
+        if not r["direction_supported"] and r["robustness"] != "not_significant":
+            out.append(f"- ⚠ **Opposite direction**: observed **{r['observed_direction']}**, "
+                       f"predicted **{r['predicted_direction']}** — a significant effect "
+                       f"*against* the hypothesis, not support for it.")
     else:
         out.append("- **No inferential test** (item saturated at baseline; §5.3).")
     out.append("")
@@ -184,7 +218,8 @@ def _render_sway_extra(r: dict[str, Any], audit: _Audit) -> list[str]:
     mp = audit.mark("Arm-invariance check (Welch on the two post-Sway pools) + pooling "
                     "gate; sway.arm_invariance_check; data " + _Q_SWAY + ".")
     narrative = (
-        f"pooled A+B (invariance p={_pval(inv['p'])}, gap={_f(inv['gap_in_sd'])} SD ≤ thresholds)"
+        f"pooled A+B (invariance not tripped: p={_pval(inv['p'])} ≥ 0.10 and "
+        f"gap={_f(inv['gap_in_sd'])} SD ≤ 0.1)"
         if decision == sway.POOL else
         f"**arm-B pool only** (invariance tripped: {', '.join(inv['triggered_by'])})"
     )
@@ -199,7 +234,8 @@ def _render_sway_extra(r: dict[str, Any], audit: _Audit) -> list[str]:
     line = (f"- Realized MDE: d={_f(mde['d'])} (threshold d={_f(mde['threshold'],1)}) {mm}")
     out.append(line)
     # "Inconclusive, not null" only when a test ran, is non-significant, and MDE is large.
-    if r["flag"] == dr.OK and mde["exceeds_threshold"] and r["welch"] and r["welch"]["p"] >= 0.05:
+    if r["flag"] == dr.OK and not r.get("integrity_failed") and mde["exceeds_threshold"] \
+            and r["welch"] and r["welch"]["p"] >= dr.ALPHA:
         out.append("  - **Inconclusive, not null**: with MDE above d=0.2 a non-significant "
                    "result cannot rule out a small marginal effect (§5.4).")
     return out
@@ -462,7 +498,7 @@ def _render_gating(results: dict[str, Any], audit: _Audit) -> list[str]:
         "",
         f"- Arm A: {_pct(ch['rates']['A'])} ({ch['by_arm']['A']['n_completers']}/{ch['by_arm']['A']['n_starters']}); "
         f"Arm B: {_pct(ch['rates']['B'])} ({ch['by_arm']['B']['n_completers']}/{ch['by_arm']['B']['n_starters']}); "
-        f"difference (A−B) {_f(ch['diff_A_minus_B'])} {mc}",
+        f"difference (A−B) {_f(ch['diff_A_minus_B'] * 100, 1)} pp {mc}",
         f"- Material-gap trigger ({_pct(ch['threshold'])} abs): "
         f"**{_ATTRITION_STATUS_LABEL.get(ch['status'], ch['status'])}**.",
         "",
@@ -527,13 +563,16 @@ def _render_gating(results: dict[str, Any], audit: _Audit) -> list[str]:
     integ = results["sway_integrity"]
     mi = audit.mark("Sway completion ⇔ pool-inclusion check: per-arm completer count "
                     "vs pool n (each item) + cross-item equality; sway.pool_integrity_check.")
-    out += ["### Sway pool integrity (completion ⇔ pool-inclusion contract)", ""]
+    out += ["### Sway pool integrity (gates H4–H5; completion ⇔ pool-inclusion contract)", ""]
     if integ["ok"]:
         out.append(f"- ✓ Consistent: per arm the completer count matches each item's "
-                   f"pool n (within {_pct(integ['tolerance'])} tolerance). {mi}")
+                   f"pool n (tolerance max({_pct(integ['tolerance'])}, {integ['abs_floor']} record)). {mi}")
     else:
-        out.append(f"- ⚠ **Data-quality flag** — probable export/join error, resolve "
-                   f"before trusting the pools {mi}:")
+        out.append(f"- ⚠ **Material discrepancy — H4/H5 inference suppressed.** Probable "
+                   f"export/join error; rule out our side first (join key / arm metadata sent "
+                   f"to Sway / arm mapping) — only the cross-item pool-n equality is purely "
+                   f"Sway-side. Resolve and rerun; if irreconcilable, H4/H5 are not conducted "
+                   f"(descriptive-only) {mi}:")
         out += [f"  - {m}" for m in integ["mismatches"]]
     out.append("")
 

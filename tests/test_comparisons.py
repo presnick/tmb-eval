@@ -24,6 +24,40 @@ def test_engagement_ok_branch_reports_tests():
     assert set(r["distributions"]["pre"].keys()) == {"1", "2", "3", "4", "5"}
 
 
+def test_robustness_confirmatory_when_both_significant():
+    # Large clear upward shift → both Welch and M–W significant → confirmatory.
+    r = C.compare_engagement([2] * 40, [4] * 40, hid="h2-comfort", hypothesis="H2",
+                             item="in_class_comfort", contrast="tmb")
+    assert r["robustness"] == "confirmatory"
+    assert r["direction_supported"] is True
+    assert r["observed_direction"] == "increase"
+
+
+def test_robustness_not_significant_when_no_effect():
+    r = C.compare_engagement([3] * 40, [3] * 39 + [4], hid="h2-comfort", hypothesis="H2",
+                             item="in_class_comfort", contrast="tmb")
+    assert r["robustness"] == "not_significant"
+
+
+def test_direction_flagged_when_significant_effect_opposes_prediction():
+    # Predicted increase, but post is clearly LOWER → significant wrong-direction.
+    r = C.compare_engagement([4] * 40, [2] * 40, hid="h2-comfort", hypothesis="H2",
+                             item="in_class_comfort", contrast="tmb",
+                             predicted_direction="increase")
+    assert r["observed_direction"] == "decrease"
+    assert r["direction_supported"] is False
+
+
+def test_robustness_matches_pvalues_property():
+    # Whatever the data, the label must be consistent with the two p-values.
+    r = C.compare_engagement([1, 2, 3, 4, 5] * 6, [2, 3, 3, 4, 5] * 6, hid="h2-comfort",
+                             hypothesis="H2", item="in_class_comfort", contrast="tmb")
+    wp, mp = r["welch"]["p"], r["mann_whitney"]["p"]
+    expected = ("not_significant" if wp >= dr.ALPHA
+                else "scaling_sensitive" if mp >= dr.ALPHA else "confirmatory")
+    assert r["robustness"] == expected
+
+
 def test_engagement_ceiling_branch_suppresses_tests():
     pre = [5] * 70 + [4] * 30        # top-box 0.70 -> ceiling
     post = [5] * 80 + [4] * 20

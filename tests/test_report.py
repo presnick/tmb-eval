@@ -209,5 +209,6 @@ def test_pool_integrity_section_flags_corruption():
         if pool["arm"] == "B" and pool["item"] == "out_of_class_seeking":
             pool["counts"]["5"] += 7
     md = report.render_markdown(pipeline.analyze(inapp, sw))
-    assert "Data-quality flag" in md
+    assert "Material discrepancy" in md          # pool-integrity gate tripped
+    assert "Inferential test withheld" in md     # H4/H5 inference suppressed
     assert "arm B" in md

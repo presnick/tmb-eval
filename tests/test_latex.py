@@ -31,7 +31,7 @@ def test_macro_values_match_results():
     w = res["tmb"]["h1-agreement"]["welch"]
     assert macros["tmbHoneDiff"] == f"{w['mean_diff']:.2f}"
     assert macros["tmbHoneNpre"] == str(w["n_pre"])
-    assert macros["tmbHoneP"] == ("<0.0001" if w["p"] < 0.0001 else f"{w['p']:.4f}")
+    assert macros["tmbHoneP"] == ("$<$0.0001" if w["p"] < 0.0001 else f"{w['p']:.4f}")
     assert macros["tmbHfourPooling"] == res["sway"]["h4-comfort-sway"]["sway"]["pooling_decision"]
 
 

@@ -45,6 +45,11 @@ def inapp_integrity_check(inapp: dict[str, Any]) -> dict[str, Any]:
     count, per arm × item, completers vs non-null responses and flag any shortfall so
     `report.py` can surface it prominently. The analysis stays complete-case
     regardless (§5.6); this only detects the defect.
+
+    BEFORE INVESTIGATING A SHORTFALL, read `docs/DEVIATIONS.md`. A known event on
+    2026-08-11 manually credited two participants whose responses a persistence
+    defect had destroyed, so a shortfall of exactly **1 on each arm-B item** is
+    expected and already explained. More than that is a genuine finding.
     """
     per_arm: dict[str, Any] = {}
     shortfalls: list[str] = []

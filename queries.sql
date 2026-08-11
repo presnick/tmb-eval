@@ -1,5 +1,11 @@
 -- 2026 evaluation — raw-response extraction feeding `inapp_exporter`.
 --
+-- POST-FREEZE DEVIATIONS: see docs/DEVIATIONS.md before trusting a completer count.
+-- As of 2026-08-11 two participants were manually credited `completed_at` after a
+-- persistence defect destroyed their responses, so `completed` below no longer
+-- implies a populated payload — one of them has none at all. Completion is not a
+-- sufficient eligibility test on its own.
+--
 -- This is the ONLY SQL the analysis touches. It returns one row per **invited**
 -- participant who at least started the module (has a `progress` row), in the raw-row
 -- shape `inapp_exporter.export_inapp` consumes; the exporter then maps B1->B, drops

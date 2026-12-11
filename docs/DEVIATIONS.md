@@ -61,3 +61,41 @@ and then silently dilutes an estimate rather than failing loudly. Pair the
 completion flag with a payload check wherever eligibility is decided.
 `comparisons.py` already drops null items per-item, so the outcome contrasts are
 unaffected; the exposure is in any *count* of completers.
+
+---
+
+## 2026-12-11: H4/H5 deferred; the pipeline can run without a Sway file
+
+Written before any analysis of the real cohort was run. It contains no counts and
+no results.
+
+**What.** `pipeline.analyze(inapp, sway_obj)` now accepts `sway_obj=None`. With no
+Sway object it skips the Sway calls (`sway.run_sway`, the realized-MDE step,
+`sway.pool_integrity_check`, `sway.sway_baseline_integrity`) and records each of the
+three Sway result blocks as `{"status": "deferred", "reason": "Sway data not yet
+received"}`. `report.py` and `latex.py` render that state. No registered statistic,
+threshold, decision rule or test changed, and a run *with* a Sway object produces
+byte-identical output to `v2026-freeze` (the golden files are unchanged).
+
+**Why.** Sway has not yet delivered its return file, which H4 and H5 need. H1 to H3,
+the completion-by-arm check, the in-app integrity check and the conditional
+demographic tiers read only the in-app data, so they can be run now. Running them
+now on the frozen tag was not possible because `analyze` required a Sway object.
+
+**What signal the pipeline emits.**
+- The Markdown report's source line reads `Sway: **deferred** (no Sway file
+  supplied)`. The H4/H5 section is replaced by "H4 and H5: Deferred: Sway data not
+  yet received", and the Sway gating checks by one "Deferred" line. This means H4/H5
+  are pending, not null.
+- In the LaTeX, every `\tmbHfour*` and `\tmbHfive*` macro and `\tmbSwayIntegrityOK`
+  render `--`. The macro set is unchanged. The confirmatory table's H4 and H5 rows
+  read "deferred (no Sway data)".
+- H1 to H3 and everything else are computed by the same code as at the tag, and
+  match a with-Sway run on the same in-app data
+  (`tests/test_pipeline_no_sway.py` checks this on every simulated scenario).
+
+**The final run.** When the Sway file arrives, the complete H1 to H5 analysis is run
+on `tmb-eval` checked out at `v2026-freeze`, **unmodified**, with the same raw
+in-app extract and the same anonymization salt. Its H1 to H3 figures must equal those
+from the no-Sway run exactly. Any difference is investigated and logged here before
+anything else is reported.

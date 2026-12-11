@@ -92,18 +92,42 @@ def _attach_mde(sway_results: dict[str, dict[str, Any]]) -> None:
         }
 
 
-def analyze(inapp: dict[str, Any], sway_obj: dict[str, Any]) -> dict[str, Any]:
-    """Run every registered check + hypothesis and return one structured object."""
+SWAY_DEFERRED_REASON = "Sway data not yet received"
+
+
+def is_sway_deferred(results: dict[str, Any]) -> bool:
+    """True when `analyze` ran without a Sway object (H4/H5 deferred)."""
+    return results["sway"].get("status") == "deferred"
+
+
+def _deferred_block() -> dict[str, Any]:
+    return {"status": "deferred", "reason": SWAY_DEFERRED_REASON}
+
+
+def analyze(inapp: dict[str, Any], sway_obj: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Run every registered check + hypothesis and return one structured object.
+
+    `sway_obj=None` defers H4/H5: the Sway results and both Sway integrity blocks
+    become `{"status": "deferred", "reason": ...}`. Nothing else reads the Sway
+    object, so H1-H3, attrition and the demographic tiers are computed identically
+    either way (post-freeze change, see docs/DEVIATIONS.md 2026-12-11).
+    """
     canonical.validate_inapp(inapp)
-    canonical.validate_sway(sway_obj)
+    if sway_obj is not None:
+        canonical.validate_sway(sway_obj)
 
     inapp_integrity = inapp_integrity_check(inapp)
     attrition_result = attrition.run_attrition(inapp)
     tmb = comparisons.run_tmb(inapp)
-    sway_results = sway.run_sway(inapp, sway_obj)
-    _attach_mde(sway_results)
-    sway_integrity = sway.pool_integrity_check(inapp, sway_obj)
-    sway_baseline_integrity = sway.sway_baseline_integrity(inapp, sway_obj)
+    if sway_obj is None:
+        sway_results = _deferred_block()
+        sway_integrity = _deferred_block()
+        sway_baseline_integrity = _deferred_block()
+    else:
+        sway_results = sway.run_sway(inapp, sway_obj)
+        _attach_mde(sway_results)
+        sway_integrity = sway.pool_integrity_check(inapp, sway_obj)
+        sway_baseline_integrity = sway.sway_baseline_integrity(inapp, sway_obj)
     # Conditional demographic tiers (§4.4–§5.7): secondary-confirmatory (ANCOVA +
     # baseline hypotheses) and exploratory group-difference looks. Both no-op when
     # the registrar demographics were not released — the primary above is unaffected.
@@ -114,7 +138,7 @@ def analyze(inapp: dict[str, Any], sway_obj: dict[str, Any]) -> dict[str, Any]:
         "meta": {
             "cohort": inapp.get("cohort"),
             "inapp_generated_at": inapp.get("generated_at"),
-            "sway_generated_at": sway_obj.get("generated_at"),
+            "sway_generated_at": sway_obj.get("generated_at") if sway_obj is not None else None,
             "inapp_source": inapp.get("source"),
         },
         "inapp_integrity": inapp_integrity,

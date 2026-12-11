@@ -255,14 +255,17 @@ def render_markdown(results: dict[str, Any], *, audit: bool = True) -> str:
     a = _Audit()
     meta = results["meta"]
     is_sim = meta["inapp_source"] == "simulate"
+    deferred = pipeline.is_sway_deferred(results)
     title = f"# TMB 2026 Evaluation Report — cohort {meta['cohort']}"
     if is_sim:
         title += "  ⚠️ SIMULATED DATA"
+    sway_src = ("Sway: **deferred** (no Sway file supplied)" if deferred
+                else f"Sway generated {meta['sway_generated_at']}")
     lines = _sim_banner(is_sim) + [
         title,
         "",
         f"*Source: **{meta['inapp_source']}** · in-app generated {meta['inapp_generated_at']} · "
-        f"Sway generated {meta['sway_generated_at']}.*",
+        f"{sway_src}.*",
         "",
         "Confirmatory analyses per the pre-registration (H1–H5 + two registered "
         "gating checks). Ceiling-flagged engagement items report descriptive "
@@ -276,11 +279,14 @@ def render_markdown(results: dict[str, Any], *, audit: bool = True) -> str:
     lines += _render_engagement(results["tmb"]["h3-seeking"], a, source=_Q_TMB)
 
     lines += ["## Sway marginal effects — post-module baseline vs pooled post-Sway", ""]
-    for hid in ("h4-comfort-sway", "h5-seeking-sway"):
-        r = results["sway"][hid]
-        lines += _render_engagement(r, a, source=_Q_SWAY)
-        # Splice the Sway-specific narrative in before the trailing blank line.
-        lines = lines[:-1] + _render_sway_extra(r, a) + [""]
+    if deferred:
+        lines += _render_sway_deferred(results)
+    else:
+        for hid in ("h4-comfort-sway", "h5-seeking-sway"):
+            r = results["sway"][hid]
+            lines += _render_engagement(r, a, source=_Q_SWAY)
+            # Splice the Sway-specific narrative in before the trailing blank line.
+            lines = lines[:-1] + _render_sway_extra(r, a) + [""]
 
     lines += _render_gating(results, a)
     lines += _render_demographic_confirmatory(results, a)
@@ -293,6 +299,22 @@ def render_markdown(results: dict[str, Any], *, audit: bool = True) -> str:
                   "> ⚠️ **Reminder — this report is built on SIMULATED data. "
                   "The figures above are fabricated and are NOT real evaluation results.**"]
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _render_sway_deferred(results: dict[str, Any]) -> list[str]:
+    """H4/H5 placeholder for a run with no Sway file (see docs/DEVIATIONS.md,
+    2026-12-11). Not a result: the hypotheses are pending, not null."""
+    return [
+        f"### H4 and H5: **Deferred: {results['sway']['reason']}**",
+        "",
+        "*No Sway return file was supplied to this run, so H4 and H5 and their "
+        "gating checks (arm invariance / pooling, pool integrity, Sway-baseline "
+        "integrity) were **not "
+        "conducted**. This is a pending analysis, not a null result. They will be "
+        "run once the Sway file arrives, on the frozen `v2026-freeze` code, "
+        "unmodified (docs/DEVIATIONS.md, 2026-12-11).*",
+        "",
+    ]
 
 
 def _sim_banner(is_sim: bool) -> list[str]:
@@ -564,6 +586,15 @@ def _render_gating(results: dict[str, Any], audit: _Audit) -> list[str]:
                    f"and re-run the same analysis (§5.6) {ma}:")
         out += [f"  - {m}" for m in iac["shortfalls"]]
     out.append("")
+
+    if pipeline.is_sway_deferred(results):
+        out += [
+            "### Sway gating checks (gate H4/H5)", "",
+            f"- **Deferred: {results['sway']['reason']}.** Arm invariance / pooling, pool "
+            "integrity and Sway-baseline integrity were not run (see H4 and H5 above).",
+            "",
+        ]
+        return out
 
     # Sway pooling summary (the arm-invariance check gates the H4/H5 pooling).
     out += ["### Sway arm-invariance / pooling (gates H4–H5)", ""]

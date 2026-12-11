@@ -85,6 +85,40 @@ class _Macros:
         self.rows.append((group, "tmb" + name, value, desc))
 
 
+_SWAY_HYPS = ("h4-comfort-sway", "h5-seeking-sway")
+
+
+def _sway_deferred(results: dict[str, Any]) -> bool:
+    """True when the run had no Sway file (see pipeline.is_sway_deferred)."""
+    return results["sway"].get("status") == "deferred"
+
+
+def _add_deferred_sway(m: _Macros, gid: str, inf: str) -> None:
+    """The H4/H5 macro set with every value `--`, in the same order and with the
+    same descriptions as the computed branch, so the macro set is unchanged."""
+    for suffix, desc in (
+        ("Flag", f"{gid} decision-rule flag (ok | ceiling)"),
+        ("Diff", f"{gid} mean difference (post − pre); -- if ceiling"),
+        ("CIlow", f"{gid} 95% CI lower"),
+        ("CIhigh", f"{gid} 95% CI upper"),
+        ("P", f"{gid} Welch p; -- if ceiling"),
+        ("MWp", f"{gid} Mann-Whitney p; -- if ceiling"),
+        ("MeanPre", f"{gid} baseline mean; -- if ceiling"),
+        ("MeanPost", f"{gid} post mean; -- if ceiling"),
+        ("SDPre", f"{gid} baseline SD; -- if ceiling"),
+        ("SDPost", f"{gid} post SD; -- if ceiling"),
+        ("TopBoxDiff", f"{gid} top-box proportion difference (post − pre)"),
+        ("TopBoxCIlow", f"{gid} top-box CI lower"),
+        ("TopBoxCIhigh", f"{gid} top-box CI upper"),
+        ("BaselineTopBox", f"{gid} baseline top-box (%)"),
+        ("Pooling", f"{gid} Sway pooling decision"),
+        ("BaselineN", f"{gid} arm-B Sway-completer baseline n"),
+        ("PostN", f"{gid} post-Sway pool n"),
+        ("MDE", f"{gid} realized MDE (Cohen's d)"),
+    ):
+        m.add(gid, f"{inf}{suffix}", PLACEHOLDER, desc + " (deferred: no Sway file)")
+
+
 def build_macros(results: dict[str, Any]) -> _Macros:
     m = _Macros()
     meta = results["meta"]
@@ -113,10 +147,14 @@ def build_macros(results: dict[str, Any]) -> _Macros:
     m.add("H1", "HoneZeroPctPost", _pct(s["exact_zero_rate_post"]), "H1 exact-0% rate, arm B (%)")
 
     # H2–H5 — engagement (TMB then Sway) share the same quantity set.
+    deferred = _sway_deferred(results)
     for gid, rid in (("H2", "h2-comfort"), ("H3", "h3-seeking"),
                      ("H4", "h4-comfort-sway"), ("H5", "h5-seeking-sway")):
-        r = results["tmb"].get(rid) or results["sway"].get(rid)
         inf = _HYP[rid]
+        if deferred and rid in _SWAY_HYPS:
+            _add_deferred_sway(m, gid, inf)
+            continue
+        r = results["tmb"].get(rid) or results["sway"].get(rid)
         w, mw = r["welch"], r["mann_whitney"]
         m.add(gid, f"{inf}Flag", r["flag"], f"{gid} decision-rule flag (ok | ceiling)")
         m.add(gid, f"{inf}Diff", _num(w["mean_diff"]) if w else PLACEHOLDER,
@@ -154,7 +192,8 @@ def build_macros(results: dict[str, Any]) -> _Macros:
               f"{gid} Lee-bounds lower (-- unless attrition tripped)")
         m.add("Gating", f"{_HYP[rid]}LeeHigh", _num(b["effect_upper"]) if b else PLACEHOLDER,
               f"{gid} Lee-bounds upper (-- unless attrition tripped)")
-    m.add("Gating", "SwayIntegrityOK", _boolstr(results["sway_integrity"]["ok"]),
+    m.add("Gating", "SwayIntegrityOK",
+          PLACEHOLDER if deferred else _boolstr(results["sway_integrity"]["ok"]),
           "true if the Sway completion ⇔ pool-inclusion check passed")
 
     # Conditional demographic tiers (§5.1a ANCOVA + baseline + exploratory). The
@@ -288,6 +327,10 @@ def render_tables(results: dict[str, Any]) -> str:
         "h5-seeking-sway": ("H5", "Out-of-class seeking (Sway)", None),
     }
     for rid, (hyp, item, note) in labels.items():
+        if _sway_deferred(results) and rid in _SWAY_HYPS:
+            lines.append(f"    {hyp} & {item} & {PLACEHOLDER} & {PLACEHOLDER} & {PLACEHOLDER} "
+                         f"& deferred (no Sway data) \\\\")
+            continue
         r = results["tmb"].get(rid) or results["sway"].get(rid)
         w = r["welch"]
         eff = cell_num(w["mean_diff"], 2 if rid == "h1-agreement" else 3) if w else PLACEHOLDER

@@ -99,3 +99,34 @@ on `tmb-eval` checked out at `v2026-freeze`, **unmodified**, with the same raw
 in-app extract and the same anonymization salt. Its H1 to H3 figures must equal those
 from the no-Sway run exactly. Any difference is investigated and logged here before
 anything else is reported.
+
+---
+
+## 2026-12-11 (b): withdrawn invitees excluded from the extraction
+
+Written before any outcome of the real cohort was computed. Found during the
+counts-only pre-look checks.
+
+**What.** Both `queries.sql` SELECTs (`inapp_export` and `starter_counts`) gain
+`AND i.withdrawn_at IS NULL`. No analysis code changed.
+
+**Why.** Five export rows had no registrar match. All five are pre-launch test
+accounts: invited in a small tester upload before launch, marked withdrawn when
+the real roster was loaded, never completed, and never answered any item. They
+were not flagged `is_admin` or `is_developer`, so the existing test/staff
+exclusion missed them. The registered population is the invited roster (FB-1,
+§2.4), and a withdrawn invitee is, by the application's definition, no longer
+on the roster. At extraction time every withdrawn invitee is a pre-launch test
+row; no student on the real roster has been withdrawn.
+
+**Effect.** Only the starter counts change (arm A by 3, arm B by 2), and so the
+completion-by-arm check. No completer, item response or demographic record is
+affected, because none of the five completed or answered anything.
+
+**What signal the pipeline emits.** None directly. With the filter, every
+exported participant matches the registrar file; before it, these five showed up
+as registrar non-matches.
+
+**Interaction with the final run.** The final with-Sway run on `v2026-freeze`
+reuses the raw extract taken with this filter, so it is consistent with the
+no-Sway run without re-extracting.

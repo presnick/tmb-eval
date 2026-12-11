@@ -5,6 +5,8 @@
 -- persistence defect destroyed their responses, so `completed` below no longer
 -- implies a populated payload — one of them has none at all. Completion is not a
 -- sufficient eligibility test on its own.
+-- As of 2026-12-11 both queries also exclude withdrawn invitees (`withdrawn_at`),
+-- which removes pre-launch test accounts the admin/developer flags missed.
 --
 -- This is the ONLY SQL the analysis touches. It returns one row per **invited**
 -- participant who at least started the module (has a `progress` row), in the raw-row
@@ -78,7 +80,8 @@ JOIN progress p ON p.user_id = u.id
 JOIN invitees i ON i.uniqname = u.uniqname   -- invited roster only (FB-1)
 WHERE u.assignment_group IN ('A', 'B1')   -- B2 is unassigned legacy (§2.4)
   AND u.is_admin     IS NOT TRUE          -- exclude staff (NULL-safe)
-  AND u.is_developer IS NOT TRUE;         -- exclude test/dev accounts (NULL-safe)
+  AND u.is_developer IS NOT TRUE          -- exclude test/dev accounts (NULL-safe)
+  AND i.withdrawn_at IS NULL;             -- off the roster (DEVIATIONS.md 2026-12-11b)
 
 -- ============================================================================
 -- starter_counts : QA aggregate for the completion-by-arm check
@@ -96,5 +99,6 @@ JOIN invitees i ON i.uniqname = u.uniqname   -- invited roster only (FB-1)
 WHERE u.assignment_group IN ('A', 'B1')
   AND u.is_admin     IS NOT TRUE
   AND u.is_developer IS NOT TRUE
+  AND i.withdrawn_at IS NULL              -- off the roster (DEVIATIONS.md 2026-12-11b)
 GROUP BY 1
 ORDER BY 1;
